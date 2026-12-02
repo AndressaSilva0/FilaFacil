@@ -20,7 +20,7 @@ import {
 import type { InternalScreen } from '../components/AppLayout';
 import { authService } from '../services/authService';
 import { resolveAvatarUrl, compressImageFile, DEFAULT_AVATAR } from '../utils/avatar';
-import { normalizeUnitName } from '../utils/units';
+import { UBS_UNITS, normalizeUnitName } from '../utils/units';
 import '../styles/profile.css';
 
 export interface UserProfile {
@@ -544,12 +544,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     onChange={(e) => setUnit(e.target.value)}
                     required
                   >
-                    <option value="UBS Centro - Dr. José Silva">UBS Centro - Dr. José Silva</option>
-                    <option value="UBS Jardim das Flores">UBS Jardim das Flores</option>
-                    <option value="UBS Vila Esperança">UBS Vila Esperança</option>
-                    <option value="UBS São Francisco">UBS São Francisco</option>
-                    <option value="UBS Santa Rita de Cássia">UBS Santa Rita de Cássia</option>
-                    <option value="UBS Central 01">UBS Central 01 (Posto Principal)</option>
+                    {unit && !(UBS_UNITS as readonly string[]).includes(unit) && (
+                      <option value={unit}>{unit}</option>
+                    )}
+                    {UBS_UNITS.map((u) => (
+                      <option key={u} value={u}>{u}</option>
+                    ))}
                   </select>
                   <ChevronDown size={18} className="profile-select-arrow" />
                 </div>

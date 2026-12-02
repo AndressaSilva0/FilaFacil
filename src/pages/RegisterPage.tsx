@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import Logo from '../components/Logo';
 import { authService } from '../services/authService';
+import { UBS_UNITS } from '../utils/units';
 import '../styles/auth.css';
 
 interface RegisterPageProps {
@@ -281,12 +282,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     required
                   >
                     <option value="">Selecione sua unidade de atuação</option>
-                    <option value="UBS Centro - Dr. José Silva">UBS Centro - Dr. José Silva</option>
-                    <option value="UBS Jardim das Flores">UBS Jardim das Flores</option>
-                    <option value="UBS Vila Esperança">UBS Vila Esperança</option>
-                    <option value="UBS São Francisco">UBS São Francisco</option>
-                    <option value="UBS Santa Rita de Cássia">UBS Santa Rita de Cássia</option>
-                    <option value="UBS Central 01">UBS Central 01 (Posto Principal)</option>
+                    {UBS_UNITS.map((u) => (
+                      <option key={u} value={u}>{u}</option>
+                    ))}
                   </select>
                   <ChevronDown size={18} className="auth-select-arrow" />
                 </div>
