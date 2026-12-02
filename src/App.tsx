@@ -11,6 +11,7 @@ import TVPanelPage from './pages/TVPanelPage';
 import StatisticsPage from './pages/StatisticsPage';
 import HistoryPage from './pages/HistoryPage';
 import ProfilePage, { type UserProfile } from './pages/ProfilePage';
+import AdminManagementPage from './pages/AdminManagementPage';
 import { authService } from './services/authService';
 import { normalizeUnitName } from './utils/units';
 
@@ -28,6 +29,7 @@ const INTERNAL_SCREENS: InternalScreen[] = [
   'statistics',
   'history',
   'profile',
+  'admin-ubs',
 ];
 
 const VALID_SCREENS: AppScreen[] = [
@@ -85,6 +87,13 @@ export const App: React.FC = () => {
       if (INTERNAL_SCREENS.includes(raw as InternalScreen) && !authService.isAuthenticated()) {
         return 'login';
       }
+      // Bloqueio estrito: área administrativa visível e acessível apenas para ADMIN
+      if (raw === 'admin-ubs') {
+        const savedUser = authService.getCurrentUser();
+        if (savedUser?.role?.toUpperCase() !== 'ADMIN') {
+          return 'dashboard';
+        }
+      }
       return raw as AppScreen;
     }
     return 'landing';
@@ -125,6 +134,10 @@ export const App: React.FC = () => {
               registrationNumber: p.registrationNumber || '',
               avatarUrl: cleanAvatar,
             });
+            if (p.role?.toUpperCase() !== 'ADMIN' && window.location.hash.includes('admin-ubs')) {
+              setCurrentScreen('dashboard');
+              window.history.replaceState(null, '', '#/dashboard');
+            }
           }
         })
         .catch(() => {});
@@ -138,6 +151,16 @@ export const App: React.FC = () => {
       setCurrentScreen('login');
       window.history.pushState(null, '', '#/login');
       return;
+    }
+
+    // Bloqueio estrito para tela administrativa (apenas ADMIN)
+    if (screen === 'admin-ubs') {
+      const activeUser = getUserProfileFromAuth();
+      if ((activeUser?.role || userProfile.role)?.toUpperCase() !== 'ADMIN') {
+        setCurrentScreen('dashboard');
+        window.history.pushState(null, '', '#/dashboard');
+        return;
+      }
     }
 
     // Ao navegar para tela interna, sempre recarrega os dados da conta ativa
@@ -253,7 +276,8 @@ export const App: React.FC = () => {
         currentScreen === 'queue-list' ||
         currentScreen === 'statistics' ||
         currentScreen === 'history' ||
-        currentScreen === 'profile') && (
+        currentScreen === 'profile' ||
+        currentScreen === 'admin-ubs') && (
         <AppLayout
           currentScreen={currentScreen}
           onNavigate={(screen) => navigateTo(screen)}
@@ -279,6 +303,12 @@ export const App: React.FC = () => {
             <ProfilePage
               userProfile={userProfile}
               onUpdateProfile={setUserProfile}
+              onNavigate={(screen) => navigateTo(screen)}
+            />
+          )}
+          {currentScreen === 'admin-ubs' && (
+            <AdminManagementPage
+              userProfile={userProfile}
               onNavigate={(screen) => navigateTo(screen)}
             />
           )}

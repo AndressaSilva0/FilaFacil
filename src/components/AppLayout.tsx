@@ -16,6 +16,7 @@ import {
   UserCog,
   Camera,
   Cast,
+  ShieldCheck,
 } from 'lucide-react';
 import Logo from './Logo';
 import CastModal from './CastModal';
@@ -32,7 +33,8 @@ export type InternalScreen =
   | 'tv-panel'
   | 'statistics'
   | 'history'
-  | 'profile';
+  | 'profile'
+  | 'admin-ubs';
 
 interface AppLayoutProps {
   currentScreen: InternalScreen;
@@ -318,6 +320,17 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   <span className="nav-text">{item.label}</span>
                 </button>
               ))}
+
+              {profile.role?.toUpperCase() === 'ADMIN' && (
+                <button
+                  className={`sidebar-nav-item ${currentScreen === 'admin-ubs' ? 'active' : ''}`}
+                  onClick={() => onNavigate('admin-ubs')}
+                  title={isSidebarCollapsed ? 'Gestão da UBS (Admin)' : undefined}
+                >
+                  <ShieldCheck size={18} />
+                  <span className="nav-text">Gestão da UBS (Admin)</span>
+                </button>
+              )}
             </nav>
           </div>
 

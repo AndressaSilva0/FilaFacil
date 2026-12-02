@@ -61,6 +61,7 @@ export interface Room {
   label: string; // Ex: 'Consultório Médico', 'Triagem Rápida'
   defaultService: ServiceType;
   assignedProfessional?: string;
+  assignedUserId?: string;
 }
 
 export interface QueueStats {

@@ -501,15 +501,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                       className="profile-select"
                       value={role}
                       onChange={(e) => setRole(e.target.value)}
+                      disabled={role?.toUpperCase() === 'ADMIN'}
                       required
                     >
-                      <option value="Agente de Saúde">Agente Comunitário de Saúde (ACS)</option>
-                      <option value="Médico(a) de Família">Médico(a) de Família e Comunidade</option>
-                      <option value="Enfermeiro(a)">Enfermeiro(a) Chefe</option>
-                      <option value="Recepcionista">Recepcionista / Acolhimento</option>
-                      <option value="Técnico(a) de Enfermagem">Técnico(a) de Enfermagem</option>
-                      <option value="Cirurgião-Dentista">Cirurgião-Dentista</option>
-                      <option value="Coordenador(a) de UBS">Coordenador(a) Geral de UBS</option>
+                      {role?.toUpperCase() === 'ADMIN' && (
+                        <option value="ADMIN">Administrador Geral (ADMIN)</option>
+                      )}
+                      <option value="MEDICO">Médico(a) de Família e Comunidade</option>
+                      <option value="ENFERMEIRO">Enfermeiro(a)</option>
+                      <option value="RECEPCIONISTA">Recepcionista / Acolhimento</option>
+                      <option value="TEC_ENFERMAGEM">Técnico(a) de Enfermagem</option>
+                      <option value="DENTISTA">Cirurgião-Dentista</option>
+                      <option value="COORDENADOR">Coordenador(a) Geral de UBS</option>
+                      <option value="ACS">Agente Comunitário de Saúde (ACS)</option>
                     </select>
                     <ChevronDown size={18} className="profile-select-arrow" />
                   </div>
