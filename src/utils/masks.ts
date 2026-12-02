@@ -27,3 +27,4 @@ export function formatPhoneMask(value: string): string {
   }
   return digits;
 }
+
