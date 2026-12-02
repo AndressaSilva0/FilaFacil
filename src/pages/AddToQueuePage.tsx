@@ -249,6 +249,12 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       });
 
       setIsSubmitting(false);
+      setName('');
+      setCpf('');
+      setBirthDate('');
+      setCns('');
+      setPhone('');
+      setPriority('COMUM');
       if (result.receipt) {
         setReceiptModal(result.receipt);
       } else {
@@ -354,12 +360,12 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
             <div className="modern-input-group">
               <div className="modern-input-label-row">
                 <span className="modern-input-label">Nome Completo do Paciente *</span>
-                <span className="modern-input-hint">Ex: Maria Oliveira Santos</span>
               </div>
               <div className="modern-input-field">
                 <User size={16} />
                 <input
                   type="text"
+                  placeholder="Digite o nome completo do paciente"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -377,6 +383,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                   <Fingerprint size={16} />
                   <input
                     type="text"
+                    placeholder="000.000.000-00"
                     value={cpf}
                     onChange={(e) => setCpf(e.target.value)}
                     required
@@ -392,6 +399,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                   <CalendarIcon size={16} />
                   <input
                     type="text"
+                    placeholder="DD/MM/AAAA"
                     value={birthDate}
                     onChange={(e) => setBirthDate(e.target.value)}
                     required
@@ -413,6 +421,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                 <CreditCard size={16} />
                 <input
                   type="text"
+                  placeholder="000 0000 0000 0000"
                   value={cns}
                   onChange={(e) => setCns(e.target.value)}
                 />
