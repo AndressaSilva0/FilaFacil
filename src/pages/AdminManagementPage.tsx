@@ -19,6 +19,7 @@ import { roomService } from '../services/roomService';
 import { adminService, type AdminProfessional } from '../services/adminService';
 import type { Room } from '../types';
 import { UBS_UNITS } from '../utils/units';
+import { formatCpfMask, formatPhoneMask } from '../utils/masks';
 
 interface AdminManagementPageProps {
   userProfile: UserProfile;
@@ -211,9 +212,9 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
       setProfRole(prof.role || 'MEDICO');
       setProfReg(prof.registrationNumber || '');
       setProfUnit(prof.unit || UBS_UNITS[0]);
-      setProfPhone(prof.phone || '');
+      setProfPhone(formatPhoneMask(prof.phone || ''));
       setCreateLoginCredentials(prof.hasLoginAccess);
-      setProfCpf(prof.hasLoginAccess ? prof.cpf : '');
+      setProfCpf(prof.hasLoginAccess ? formatCpfMask(prof.cpf) : '');
       setProfEmail(prof.hasLoginAccess ? prof.email : '');
       setProfPassword('');
     } else {
@@ -229,14 +230,6 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
       setProfPassword('');
     }
     setIsProfModalOpen(true);
-  };
-
-  const handleCpfMask = (val: string) => {
-    const digits = val.replace(/\D/g, '').slice(0, 11);
-    if (digits.length > 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
-    if (digits.length > 6) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
-    if (digits.length > 3) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
-    return digits;
   };
 
   const handleSaveProf = async (e: React.FormEvent) => {
@@ -911,10 +904,12 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
                     Telefone / Contato
                   </label>
                   <input
-                    type="text"
-                    placeholder="(98) 99999-0000"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={15}
+                    placeholder="(99) 99999-0000"
                     value={profPhone}
-                    onChange={(e) => setProfPhone(e.target.value)}
+                    onChange={(e) => setProfPhone(formatPhoneMask(e.target.value))}
                     style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem' }}
                   />
                 </div>
@@ -945,7 +940,7 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
                           type="text"
                           placeholder="000.000.000-00"
                           value={profCpf}
-                          onChange={(e) => setProfCpf(handleCpfMask(e.target.value))}
+                          onChange={(e) => setProfCpf(formatCpfMask(e.target.value))}
                           style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
                         />
                       </div>

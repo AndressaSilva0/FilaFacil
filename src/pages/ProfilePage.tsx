@@ -21,6 +21,7 @@ import type { InternalScreen } from '../components/AppLayout';
 import { authService } from '../services/authService';
 import { resolveAvatarUrl, compressImageFile, DEFAULT_AVATAR } from '../utils/avatar';
 import { UBS_UNITS, normalizeUnitName } from '../utils/units';
+import { formatCpfMask, formatPhoneMask } from '../utils/masks';
 import '../styles/profile.css';
 
 export interface UserProfile {
@@ -78,8 +79,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         if (p.role) setRole(p.role);
         if (p.unit) setUnit(normalizeUnitName(p.unit));
         if (p.email) setEmail(p.email);
-        if (p.cpf) setCpf(p.cpf);
-        if (p.phone) setPhone(p.phone);
+        if (p.cpf) setCpf(formatCpfMask(p.cpf));
+        if (p.phone) setPhone(formatPhoneMask(p.phone));
         if (p.registrationNumber) setRegistrationNumber(p.registrationNumber);
         const cleanAvatar = p.avatarUrl && !p.avatarUrl.includes('avatar-male-agent.jpg')
           ? p.avatarUrl
@@ -131,30 +132,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
   // Máscara de CPF
   const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawValue = e.target.value.replace(/\D/g, '').slice(0, 11);
-    let formatted = rawValue;
-    if (rawValue.length > 9) {
-      formatted = `${rawValue.slice(0, 3)}.${rawValue.slice(3, 6)}.${rawValue.slice(6, 9)}-${rawValue.slice(9)}`;
-    } else if (rawValue.length > 6) {
-      formatted = `${rawValue.slice(0, 3)}.${rawValue.slice(3, 6)}.${rawValue.slice(6)}`;
-    } else if (rawValue.length > 3) {
-      formatted = `${rawValue.slice(0, 3)}.${rawValue.slice(3)}`;
-    }
-    setCpf(formatted);
+    setCpf(formatCpfMask(e.target.value));
   };
 
   // Máscara de Telefone
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawValue = e.target.value.replace(/\D/g, '').slice(0, 11);
-    let formatted = rawValue;
-    if (rawValue.length > 10) {
-      formatted = `(${rawValue.slice(0, 2)}) ${rawValue.slice(2, 7)}-${rawValue.slice(7)}`;
-    } else if (rawValue.length > 6) {
-      formatted = `(${rawValue.slice(0, 2)}) ${rawValue.slice(2, 6)}-${rawValue.slice(6)}`;
-    } else if (rawValue.length > 2) {
-      formatted = `(${rawValue.slice(0, 2)}) ${rawValue.slice(2)}`;
-    }
-    setPhone(formatted);
+    setPhone(formatPhoneMask(e.target.value));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

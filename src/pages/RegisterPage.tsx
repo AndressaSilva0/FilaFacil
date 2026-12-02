@@ -20,6 +20,7 @@ import {
 import Logo from '../components/Logo';
 import { authService } from '../services/authService';
 import { UBS_UNITS } from '../utils/units';
+import { formatCpfMask } from '../utils/masks';
 import '../styles/auth.css';
 
 interface RegisterPageProps {
@@ -45,18 +46,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
   // Máscara automática de CPF
   const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawValue = e.target.value.replace(/\D/g, '').slice(0, 11);
-    let formatted = rawValue;
-
-    if (rawValue.length > 9) {
-      formatted = `${rawValue.slice(0, 3)}.${rawValue.slice(3, 6)}.${rawValue.slice(6, 9)}-${rawValue.slice(9)}`;
-    } else if (rawValue.length > 6) {
-      formatted = `${rawValue.slice(0, 3)}.${rawValue.slice(3, 6)}.${rawValue.slice(6)}`;
-    } else if (rawValue.length > 3) {
-      formatted = `${rawValue.slice(0, 3)}.${rawValue.slice(3)}`;
-    }
-
-    setCpf(formatted);
+    setCpf(formatCpfMask(e.target.value));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
