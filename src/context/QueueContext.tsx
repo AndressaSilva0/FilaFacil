@@ -5,7 +5,6 @@ import { roomService } from '../services/roomService';
 import { statsService } from '../services/statsService';
 import { socketService } from '../services/socketService';
 import { soundService } from '../services/soundService';
-import { mockQueueService } from '../services/mockQueueService';
 
 interface QueueContextType {
   tickets: Ticket[];
@@ -22,7 +21,7 @@ interface QueueContextType {
     service: ServiceType;
     birthDate?: string;
     phone?: string;
-  }) => Promise<Ticket> | Ticket;
+  }) => Promise<Ticket>;
   callNext: (roomId?: string, professionalName?: string) => Promise<Ticket | null>;
   callAgain: (ticketId: string) => Promise<Ticket | null>;
   startAttendance: (ticketId: string) => Promise<Ticket | null>;
@@ -36,7 +35,7 @@ const QueueContext = createContext<QueueContextType | undefined>(undefined);
 
 export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [patients, setPatients] = useState<Patient[]>([]);
+  const [patients] = useState<Patient[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [waitingQueue, setWaitingQueue] = useState<Ticket[]>([]);
   const [stats, setStats] = useState<QueueStats>({
@@ -59,13 +58,8 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (wData) setWaitingQueue(wData);
       if (rData) setRooms(rData);
       if (sData) setStats(sData);
-    } catch {
-      // Fallback local se o backend não estiver rodando
-      setTickets(mockQueueService.getTickets());
-      setPatients(mockQueueService.getPatients());
-      setRooms(mockQueueService.getRooms());
-      setStats(mockQueueService.getStats());
-      setWaitingQueue(mockQueueService.getWaitingQueue());
+    } catch (err) {
+      console.error('Erro ao carregar dados reais da fila:', err);
     }
   }, []);
 
@@ -98,101 +92,64 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     birthDate?: string;
     phone?: string;
   }) => {
-    try {
-      const res = await ticketService.createTicket({
-        patientName: data.patientName,
-        cartaoSus: data.cartaoSus,
-        cpf: data.cpf,
-        priority: data.priority,
-        service: data.service,
-        birthDate: data.birthDate,
-        phone: data.phone,
-      });
-      refresh();
-      return res.ticket;
-    } catch {
-      const fallback = mockQueueService.addTicket(data);
-      refresh();
-      return fallback;
-    }
+    const res = await ticketService.createTicket({
+      patientName: data.patientName,
+      cartaoSus: data.cartaoSus,
+      cpf: data.cpf,
+      priority: data.priority,
+      service: data.service,
+      birthDate: data.birthDate,
+      phone: data.phone,
+    });
+    refresh();
+    return res.ticket;
   };
 
   const callNext = async (roomId?: string, professionalName?: string) => {
-    try {
-      const called = await ticketService.callNext(roomId, professionalName);
-      if (called) {
-        soundService.announceCall({
-          code: called.code,
-          patientName: called.patientName,
-          room: called.room || 'Consultório',
-          priority: called.priorityLabel || called.priority,
-        });
-      }
-      refresh();
-      return called;
-    } catch {
-      const called = mockQueueService.callNextTicket(roomId || '1', professionalName);
-      refresh();
-      return called;
+    const called = await ticketService.callNext(roomId, professionalName);
+    if (called) {
+      soundService.announceCall({
+        code: called.code,
+        patientName: called.patientName,
+        room: called.room || 'Consultório',
+        priority: called.priorityLabel || called.priority,
+      });
     }
+    refresh();
+    return called;
   };
 
   const callAgain = async (ticketId: string) => {
-    try {
-      const recalled = await ticketService.recall(ticketId);
-      soundService.announceCall({
-        code: recalled.code,
-        patientName: recalled.patientName,
-        room: recalled.room || 'Consultório',
-        priority: recalled.priorityLabel || recalled.priority,
-      });
-      refresh();
-      return recalled;
-    } catch {
-      const res = mockQueueService.callAgain(ticketId);
-      refresh();
-      return res;
-    }
+    const recalled = await ticketService.recall(ticketId);
+    soundService.announceCall({
+      code: recalled.code,
+      patientName: recalled.patientName,
+      room: recalled.room || 'Consultório',
+      priority: recalled.priorityLabel || recalled.priority,
+    });
+    refresh();
+    return recalled;
   };
 
   const startAttendance = async (ticketId: string) => {
-    try {
-      const res = await ticketService.startAttendance(ticketId);
-      refresh();
-      return res;
-    } catch {
-      const res = mockQueueService.startAttendance(ticketId);
-      refresh();
-      return res;
-    }
+    const res = await ticketService.startAttendance(ticketId);
+    refresh();
+    return res;
   };
 
   const finishAttendance = async (ticketId: string) => {
-    try {
-      const res = await ticketService.finishAttendance(ticketId);
-      refresh();
-      return res;
-    } catch {
-      const res = mockQueueService.finishAttendance(ticketId);
-      refresh();
-      return res;
-    }
+    const res = await ticketService.finishAttendance(ticketId);
+    refresh();
+    return res;
   };
 
   const markAbsent = async (ticketId: string) => {
-    try {
-      const res = await ticketService.markAbsent(ticketId);
-      refresh();
-      return res;
-    } catch {
-      const res = mockQueueService.markAbsent(ticketId);
-      refresh();
-      return res;
-    }
+    const res = await ticketService.markAbsent(ticketId);
+    refresh();
+    return res;
   };
 
   const resetData = () => {
-    mockQueueService.resetData();
     refresh();
   };
 

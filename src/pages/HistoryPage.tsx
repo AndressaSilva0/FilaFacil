@@ -29,175 +29,6 @@ interface HistoryPageProps {
   onNavigate?: (screen: InternalScreen) => void;
 }
 
-// Conjunto rico de dados de auditoria para fallback offline / demonstração
-const MOCK_HISTORY_FALLBACK: HistoryItem[] = [
-  {
-    id: 'h1',
-    code: 'C012',
-    patientName: 'Ana Paula Souza',
-    cpf: '334.***.***-77',
-    cartaoSus: '7024-9920-1182',
-    priority: 'NORMAL',
-    priorityLabel: 'Convencional',
-    service: 'GINECOLOGIA',
-    serviceLabel: 'Ginecologia',
-    status: 'Atendido',
-    createdAt: new Date(Date.now() - 3600000 * 2.5).toISOString(),
-    calledAt: new Date(Date.now() - 3600000 * 2.2).toISOString(),
-    attendedAt: new Date(Date.now() - 3600000 * 2.2).toISOString(),
-    finishedAt: new Date(Date.now() - 3600000 * 1.8).toISOString(),
-    room: 'Sala 03',
-    professional: 'Dra. Fernanda Lopes',
-    waitTimeMinutes: 18,
-    consultationDurationMinutes: 22,
-    cidCode: 'Z01.4 — Exame ginecológico de rotina',
-  },
-  {
-    id: 'h2',
-    code: 'A121',
-    patientName: 'Marcos Vinicius Pereira',
-    cpf: '542.***.***-19',
-    cartaoSus: '8192-3301-4490',
-    priority: 'NORMAL',
-    priorityLabel: 'Convencional',
-    service: 'CLINICO_GERAL',
-    serviceLabel: 'Clínico Geral',
-    status: 'Atendido',
-    createdAt: new Date(Date.now() - 3600000 * 3.5).toISOString(),
-    calledAt: new Date(Date.now() - 3600000 * 3.3).toISOString(),
-    attendedAt: new Date(Date.now() - 3600000 * 3.3).toISOString(),
-    finishedAt: new Date(Date.now() - 3600000 * 3.0).toISOString(),
-    room: 'Sala 02',
-    professional: 'Dra. Mariana Vasconcellos',
-    waitTimeMinutes: 12,
-    consultationDurationMinutes: 15,
-    cidCode: 'I10 — Hipertensão essencial primária',
-  },
-  {
-    id: 'h3',
-    code: 'A122',
-    patientName: 'Roberto Ferreira',
-    cpf: '651.***.***-23',
-    cartaoSus: '3311-0941-8822',
-    priority: 'NORMAL',
-    priorityLabel: 'Convencional',
-    service: 'CLINICO_GERAL',
-    serviceLabel: 'Clínico Geral',
-    status: 'Ausente',
-    createdAt: new Date(Date.now() - 3600000 * 4.2).toISOString(),
-    calledAt: new Date(Date.now() - 3600000 * 3.8).toISOString(),
-    room: 'Sala 02',
-    professional: 'Dra. Mariana Vasconcellos',
-    waitTimeMinutes: 24,
-    notes: 'Paciente não compareceu após 3 anúncios sonoros no painel da recepção.',
-  },
-  {
-    id: 'h4',
-    code: 'B044',
-    patientName: 'Gabriel Martins Ribeiro',
-    cpf: '109.***.***-88',
-    cartaoSus: '1044-8892-7711',
-    priority: 'PREFERENCIAL',
-    priorityLabel: 'Criança de Colo',
-    service: 'PEDIATRIA',
-    serviceLabel: 'Pediatria',
-    status: 'Atendido',
-    createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-    calledAt: new Date(Date.now() - 3600000 * 4.75).toISOString(),
-    attendedAt: new Date(Date.now() - 3600000 * 4.75).toISOString(),
-    finishedAt: new Date(Date.now() - 3600000 * 4.4).toISOString(),
-    room: 'Sala 01',
-    professional: 'Dr. Marcos Albuquerque',
-    waitTimeMinutes: 15,
-    consultationDurationMinutes: 20,
-    cidCode: 'J00 — Nasofaringite aguda (resfriado comum)',
-  },
-  {
-    id: 'h5',
-    code: 'D007',
-    patientName: 'Clara Beatriz Farias',
-    cpf: '882.***.***-34',
-    cartaoSus: '4429-1920-5533',
-    priority: 'NORMAL',
-    priorityLabel: 'Convencional',
-    service: 'ODONTOLOGIA',
-    serviceLabel: 'Odontologia',
-    status: 'Atendido',
-    createdAt: new Date(Date.now() - 3600000 * 6.2).toISOString(),
-    calledAt: new Date(Date.now() - 3600000 * 6.0).toISOString(),
-    attendedAt: new Date(Date.now() - 3600000 * 6.0).toISOString(),
-    finishedAt: new Date(Date.now() - 3600000 * 5.5).toISOString(),
-    room: 'Sala 04',
-    professional: 'Dr. Ricardo Mendes',
-    waitTimeMinutes: 14,
-    consultationDurationMinutes: 28,
-    cidCode: 'K02.1 — Cárie da dentina',
-  },
-  {
-    id: 'h6',
-    code: 'A119',
-    patientName: 'Sandra Helena Castro',
-    cpf: '401.***.***-02',
-    cartaoSus: '8924-4102-2910',
-    priority: 'PREFERENCIAL',
-    priorityLabel: 'Idoso 60+',
-    service: 'CLINICO_GERAL',
-    serviceLabel: 'Clínico Geral',
-    status: 'Atendido',
-    createdAt: new Date(Date.now() - 3600000 * 7.5).toISOString(),
-    calledAt: new Date(Date.now() - 3600000 * 7.3).toISOString(),
-    attendedAt: new Date(Date.now() - 3600000 * 7.3).toISOString(),
-    finishedAt: new Date(Date.now() - 3600000 * 7.0).toISOString(),
-    room: 'Sala 02',
-    professional: 'Dra. Mariana Vasconcellos',
-    waitTimeMinutes: 11,
-    consultationDurationMinutes: 18,
-    cidCode: 'M54.5 — Dor lombar baixa',
-  },
-  {
-    id: 'h7',
-    code: 'P042',
-    patientName: 'Benedita Souza Costa',
-    cpf: '719.***.***-45',
-    cartaoSus: '7129-8231-1102',
-    priority: 'PREFERENCIAL',
-    priorityLabel: 'Idoso 80+',
-    service: 'CLINICO_GERAL',
-    serviceLabel: 'Clínico Geral',
-    status: 'Atendido',
-    createdAt: new Date(Date.now() - 3600000 * 8.5).toISOString(),
-    calledAt: new Date(Date.now() - 3600000 * 8.35).toISOString(),
-    attendedAt: new Date(Date.now() - 3600000 * 8.35).toISOString(),
-    finishedAt: new Date(Date.now() - 3600000 * 7.9).toISOString(),
-    room: 'Sala 02',
-    professional: 'Dra. Mariana Vasconcellos',
-    waitTimeMinutes: 9,
-    consultationDurationMinutes: 26,
-    cidCode: 'E11.9 — Diabetes mellitus tipo 2',
-  },
-  {
-    id: 'h8',
-    code: 'P043',
-    patientName: 'Juliana Mendes Rocha',
-    cpf: '912.***.***-60',
-    cartaoSus: '9920-1182-3344',
-    priority: 'PREFERENCIAL',
-    priorityLabel: 'Gestante',
-    service: 'GINECOLOGIA',
-    serviceLabel: 'Pré-Natal',
-    status: 'Atendido',
-    createdAt: new Date(Date.now() - 3600000 * 9.2).toISOString(),
-    calledAt: new Date(Date.now() - 3600000 * 9.0).toISOString(),
-    attendedAt: new Date(Date.now() - 3600000 * 9.0).toISOString(),
-    finishedAt: new Date(Date.now() - 3600000 * 8.5).toISOString(),
-    room: 'Sala 03',
-    professional: 'Dra. Fernanda Lopes',
-    waitTimeMinutes: 12,
-    consultationDurationMinutes: 30,
-    cidCode: 'Z34.0 — Supervisão de primeira gravidez normal',
-  },
-];
-
 export const HistoryPage: React.FC<HistoryPageProps> = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusTab, setStatusTab] = useState<'ALL' | 'Atendido' | 'Ausente'>('ALL');
@@ -215,49 +46,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Aplica filtros nos dados (API ou Fallback)
-  const filterDataset = useCallback((dataset: HistoryItem[]) => {
-    return dataset.filter((item) => {
-      // Filtro de Status
-      if (statusTab !== 'ALL') {
-        const isAttended = item.status === 'Atendido' || item.status === 'FINALIZADO';
-        if (statusTab === 'Atendido' && !isAttended) return false;
-        if (statusTab === 'Ausente' && item.status !== 'Ausente') return false;
-      }
-
-      // Filtro de Especialidade
-      if (specialtyFilter !== 'ALL') {
-        const itemSpec = (item.serviceLabel || item.service || '').toLowerCase();
-        if (!itemSpec.includes(specialtyFilter.toLowerCase())) return false;
-      }
-
-      // Filtro de Consultório
-      if (roomFilter !== 'ALL') {
-        if (item.room !== roomFilter) return false;
-      }
-
-      // Filtro de Data Específica
-      if (historyDate) {
-        const itemDate = new Date(item.createdAt).toISOString().slice(0, 10);
-        if (itemDate !== historyDate) return false;
-      }
-
-      // Busca Textual
-      if (searchTerm.trim()) {
-        const term = searchTerm.toLowerCase().trim();
-        const matchesName = item.patientName.toLowerCase().includes(term);
-        const matchesCode = item.code.toLowerCase().includes(term);
-        const matchesCpf = (item.cpf || '').replace(/\D/g, '').includes(term.replace(/\D/g, ''));
-        const matchesDoctor = (item.professional || '').toLowerCase().includes(term);
-        const matchesCid = (item.cidCode || '').toLowerCase().includes(term);
-        if (!matchesName && !matchesCode && !matchesCpf && !matchesDoctor && !matchesCid) return false;
-      }
-
-      return true;
-    });
-  }, [statusTab, specialtyFilter, roomFilter, historyDate, searchTerm]);
-
-  // Carrega dados da API ou faz fallback transparente para os mocks
+  // Carrega dados reais da API
   const loadHistory = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -271,27 +60,17 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
         limit: 10,
       });
 
-      if (result && result.history && result.history.length > 0) {
-        setHistoryList(result.history);
-        setTotalCount(result.total);
-        setTotalPages(Math.max(1, result.totalPages));
-      } else {
-        // Fallback para os dados locais de demonstração
-        const filtered = filterDataset(MOCK_HISTORY_FALLBACK);
-        setHistoryList(filtered);
-        setTotalCount(filtered.length);
-        setTotalPages(Math.max(1, Math.ceil(filtered.length / 10)));
-      }
+      setHistoryList(result?.history || []);
+      setTotalCount(result?.total || 0);
+      setTotalPages(Math.max(1, result?.totalPages || 1));
     } catch {
-      // Fallback gracioso
-      const filtered = filterDataset(MOCK_HISTORY_FALLBACK);
-      setHistoryList(filtered);
-      setTotalCount(filtered.length);
-      setTotalPages(Math.max(1, Math.ceil(filtered.length / 10)));
+      setHistoryList([]);
+      setTotalCount(0);
+      setTotalPages(1);
     } finally {
       setIsLoading(false);
     }
-  }, [statusTab, specialtyFilter, roomFilter, historyDate, selectedPeriod, searchTerm, currentPage, filterDataset]);
+  }, [statusTab, specialtyFilter, roomFilter, historyDate, selectedPeriod, searchTerm, currentPage]);
 
   useEffect(() => {
     roomService.list().then(setRooms).catch(() => {});
@@ -316,24 +95,24 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
     searchTerm || statusTab !== 'ALL' || specialtyFilter !== 'ALL' || roomFilter !== 'ALL' || historyDate || selectedPeriod !== 'todos'
   );
 
-  // Métricas calculadas dinamicamente
+  // Métricas calculadas dinamicamente com dados reais
   const stats = useMemo(() => {
-    const dataset = historyList.length > 0 ? historyList : MOCK_HISTORY_FALLBACK;
+    const dataset = historyList;
     const attended = dataset.filter((h) => h.status === 'Atendido' || h.status === 'FINALIZADO');
     const absent = dataset.filter((h) => h.status === 'Ausente');
 
-    const totalWait = attended.reduce((acc, h) => acc + (h.waitTimeMinutes || 12), 0);
-    const avgWait = attended.length > 0 ? Math.round(totalWait / attended.length) : 14;
+    const totalWait = attended.reduce((acc, h) => acc + (h.waitTimeMinutes || 0), 0);
+    const avgWait = attended.length > 0 ? Math.round(totalWait / attended.length) : 0;
 
-    const totalDuration = attended.reduce((acc, h) => acc + (h.consultationDurationMinutes || 18), 0);
-    const avgDuration = attended.length > 0 ? Math.round(totalDuration / attended.length) : 18;
+    const totalDuration = attended.reduce((acc, h) => acc + (h.consultationDurationMinutes || 0), 0);
+    const avgDuration = attended.length > 0 ? Math.round(totalDuration / attended.length) : 0;
 
     return {
       attendedCount: attended.length,
       avgWait,
       avgDuration,
       absentCount: absent.length,
-      absentRate: dataset.length > 0 ? ((absent.length / dataset.length) * 100).toFixed(1) : '2.5',
+      absentRate: dataset.length > 0 ? ((absent.length / dataset.length) * 100).toFixed(1) : '0.0',
     };
   }, [historyList]);
 
@@ -937,7 +716,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
                     Consultório
                   </div>
                   <div style={{ fontWeight: 800, color: '#0f2d59', fontSize: '0.9rem', marginTop: '0.15rem' }}>
-                    {selectedRecord.room || 'Consultório 01'}
+                    {selectedRecord.room || 'Não informado'}
                   </div>
                 </div>
 
@@ -946,7 +725,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
                     Profissional Responsável
                   </div>
                   <div style={{ fontWeight: 800, color: '#0f2d59', fontSize: '0.9rem', marginTop: '0.15rem' }}>
-                    {selectedRecord.professional || 'Dra. Mariana Vasconcellos'}
+                    {selectedRecord.professional || 'Não informado'}
                   </div>
                 </div>
 
@@ -955,7 +734,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
                     Duração da Consulta
                   </div>
                   <div style={{ fontWeight: 800, color: '#16a34a', fontSize: '0.9rem', marginTop: '0.15rem' }}>
-                    {selectedRecord.consultationDurationMinutes ? `${selectedRecord.consultationDurationMinutes} min` : '18 min'}
+                    {selectedRecord.consultationDurationMinutes ? `${selectedRecord.consultationDurationMinutes} min` : '—'}
                   </div>
                 </div>
               </div>

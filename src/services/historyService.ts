@@ -51,16 +51,38 @@ export interface HistoryQueryParams {
 
 class HistoryService {
   public async list(params?: HistoryQueryParams): Promise<{ history: HistoryItem[]; total: number; totalPages: number }> {
-    const data = await api.get<{ history: any[]; total: number; page: number; totalPages: number }>('/history', params);
+    const data = await api.get<{ records?: any[]; history?: any[]; total: number; page: number; totalPages: number }>('/history', params);
+    const rows = data.records || data.history || [];
     return {
-      history: (data.history || []).map((h) => ({
-        ...h,
-        waitTimeMinutes: h.calledAt && h.createdAt
-          ? Math.round((new Date(h.calledAt).getTime() - new Date(h.createdAt).getTime()) / 60000)
-          : undefined,
-        consultationDurationMinutes: h.finishedAt && h.attendedAt
-          ? Math.round((new Date(h.finishedAt).getTime() - new Date(h.attendedAt).getTime()) / 60000)
-          : undefined,
+      history: rows.map((h) => ({
+        id: h.id,
+        code: h.code,
+        patientName: h.patientName || h.name || '',
+        cpf: h.cpf,
+        cartaoSus: h.cartaoSus,
+        priority: h.priority || 'NORMAL',
+        priorityLabel: h.priorityLabel || h.priority || 'Convencional',
+        service: h.service || h.specialty || '',
+        serviceLabel: h.serviceLabel || h.specialty || h.service || '',
+        status: h.status,
+        createdAt: h.createdAt,
+        calledAt: h.calledAt,
+        attendedAt: h.attendedAt,
+        finishedAt: h.finishedAt,
+        room: h.room,
+        professional: h.professional || h.doctor,
+        cidCode: h.cidCode || h.cid,
+        notes: h.notes,
+        waitTimeMinutes: typeof h.waitTimeMinutes === 'number'
+          ? h.waitTimeMinutes
+          : (h.calledAt && h.createdAt
+            ? Math.round((new Date(h.calledAt).getTime() - new Date(h.createdAt).getTime()) / 60000)
+            : (typeof h.waitTime === 'string' ? parseInt(h.waitTime, 10) || undefined : undefined)),
+        consultationDurationMinutes: typeof h.consultationDurationMinutes === 'number'
+          ? h.consultationDurationMinutes
+          : (h.finishedAt && h.attendedAt
+            ? Math.round((new Date(h.finishedAt).getTime() - new Date(h.attendedAt).getTime()) / 60000)
+            : (typeof h.duration === 'string' ? parseInt(h.duration, 10) || undefined : undefined)),
       })),
       total: data.total || 0,
       totalPages: data.totalPages || 1,

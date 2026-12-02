@@ -21,6 +21,7 @@ import type { InternalScreen } from '../components/AppLayout';
 import { ticketService, type ThermalReceiptData } from '../services/ticketService';
 import { patientService, type SearchPatientResult } from '../services/patientService';
 import { roomService } from '../services/roomService';
+import { statsService } from '../services/statsService';
 import '../styles/add-queue.css';
 
 interface AddToQueuePageProps {
@@ -31,14 +32,15 @@ type PriorityTypeModern = 'COMUM' | 'IDOSO_60' | 'IDOSO_80' | 'GESTANTE' | 'PCD'
 type SpecialtyKeyModern = 'CLINICO' | 'PEDIATRIA' | 'GINECOLOGIA' | 'ODONTOLOGIA';
 
 export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) => {
-  const [name, setName] = useState('Maria Helena Cavalcanti');
-  const [cpf, setCpf] = useState('489.201.782-90');
-  const [birthDate, setBirthDate] = useState('14/05/1958');
-  const [cns, setCns] = useState('702 4091 8832 0019');
-  const [phone, setPhone] = useState('(11) 98765-4321');
+  const [name, setName] = useState('');
+  const [cpf, setCpf] = useState('');
+  const [birthDate, setBirthDate] = useState('');
+  const [cns, setCns] = useState('');
+  const [phone, setPhone] = useState('');
   const [notes] = useState('');
-  const [priority, setPriority] = useState<PriorityTypeModern>('IDOSO_60');
+  const [priority, setPriority] = useState<PriorityTypeModern>('COMUM');
   const [specialty, setSpecialty] = useState<SpecialtyKeyModern>('CLINICO');
+  const [queueMetrics, setQueueMetrics] = useState({ totalWaiting: 0, averageWaitMinutes: 0 });
 
   // Estado dinâmico do Calendário (Data, Mês e Ano)
   const today = new Date();
@@ -68,6 +70,10 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
         setSelectedRoomId(rooms[0].id);
       }
     }).catch(() => {});
+
+    statsService.getDashboard()
+      .then((s) => setQueueMetrics({ totalWaiting: s.totalWaiting || 0, averageWaitMinutes: s.averageWaitMinutes || 0 }))
+      .catch(() => {});
   }, []);
 
   const handleSearchCadsus = async () => {
@@ -305,12 +311,12 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
         <div className="add-queue-metrics-pills">
           <div className="metric-pill-item">
             <span className="label">Fila Atual:</span>
-            <span>14 aguardando</span>
+            <span>{queueMetrics.totalWaiting} aguardando</span>
           </div>
 
           <div className="metric-pill-item">
             <span className="label">Tempo Médio:</span>
-            <span>~12 min</span>
+            <span>~{queueMetrics.averageWaitMinutes} min</span>
           </div>
         </div>
       </header>

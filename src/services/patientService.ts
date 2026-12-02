@@ -15,11 +15,12 @@ class PatientService {
   public async search(query: string): Promise<SearchPatientResult[]> {
     if (!query || query.trim().length < 2) return [];
 
-    const response = await api.get<{ results: SearchPatientResult[]; total: number }>('/patients/search', {
+    const response = await api.get<SearchPatientResult[] | { results: SearchPatientResult[] }>('/patients/search', {
       q: query.trim(),
     });
 
-    return response.results || [];
+    if (Array.isArray(response)) return response;
+    return response?.results || [];
   }
 
   public async create(data: {

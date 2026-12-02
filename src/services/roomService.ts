@@ -3,8 +3,9 @@ import type { Room } from '../types';
 
 class RoomService {
   public async list(): Promise<Room[]> {
-    const response = await api.get<{ rooms: any[] }>('/rooms');
-    return (response.rooms || []).map((r) => ({
+    const response = await api.get<any[] | { rooms: any[] }>('/rooms');
+    const list = Array.isArray(response) ? response : (response?.rooms || []);
+    return list.map((r) => ({
       id: r.id,
       name: r.name,
       label: r.label || r.name,

@@ -36,72 +36,15 @@ interface NextTicket {
   estimatedTime: string;
 }
 
-const INITIAL_UPCOMING_TICKETS: NextTicket[] = [
-  {
-    code: 'B045',
-    priorityType: 'preferencial',
-    priorityLabel: 'PREFERENCIAL',
-    name: 'Maria Oliveira Santos',
-    details: 'Pediatria • Consultório 01',
-    estimatedTime: 'Previsto: 10:15',
-  },
-  {
-    code: 'A124',
-    priorityType: 'normal',
-    priorityLabel: 'NORMAL',
-    name: 'Carlos Eduardo Ramos',
-    details: 'Clínico Geral • Sala 02',
-    estimatedTime: 'Previsto: 10:20',
-  },
-  {
-    code: 'C012',
-    priorityType: 'exames',
-    priorityLabel: 'EXAMES',
-    name: 'Ana Marcela Fontes',
-    details: 'Ginecologia • Sala 03',
-    estimatedTime: 'Previsto: 10:30',
-  },
-  {
-    code: 'A125',
-    priorityType: 'normal',
-    priorityLabel: 'NORMAL',
-    name: 'Roberto Lima Bezerra',
-    details: 'Odontologia • Gabinete 01',
-    estimatedTime: 'Previsto: 10:35',
-  },
-  {
-    code: 'P046',
-    priorityType: 'preferencial',
-    priorityLabel: 'PREFERENCIAL',
-    name: 'Sebastião Moreira Neves',
-    details: 'Clínico Geral • Sala 02',
-    estimatedTime: 'Previsto: 10:40',
-  },
-  {
-    code: 'A126',
-    priorityType: 'normal',
-    priorityLabel: 'NORMAL',
-    name: 'Juliana Paes Fagundes',
-    details: 'Vacinação • Sala 05',
-    estimatedTime: 'Previsto: 10:45',
-  },
-  {
-    code: 'U003',
-    priorityType: 'urgente',
-    priorityLabel: 'URGÊNCIA',
-    name: 'Gabriel Albuquerque Rios',
-    details: 'Triagem Rápida • Sala 01',
-    estimatedTime: 'Imediato',
-  },
-  {
-    code: 'B047',
-    priorityType: 'preferencial',
-    priorityLabel: 'PREFERENCIAL',
-    name: 'Francisca Helena Souza',
-    details: 'Ginecologia • Sala 03',
-    estimatedTime: 'Previsto: 10:55',
-  },
-];
+interface CurrentCallState {
+  code: string;
+  priorityType: string;
+  priorityLabel: string;
+  room: string;
+  patientName: string;
+  specialty: string;
+  doctor: string;
+}
 
 export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
   const getActiveUnitName = () => {
@@ -122,24 +65,16 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFlashing, setIsFlashing] = useState(false);
-  const [upcomingTickets, setUpcomingTickets] = useState<NextTicket[]>(INITIAL_UPCOMING_TICKETS);
+  const [upcomingTickets, setUpcomingTickets] = useState<NextTicket[]>([]);
   const [isCastModalOpen, setIsCastModalOpen] = useState(false);
   const [isCasting, setIsCasting] = useState(castService.getState() === 'connected');
   const [isSocketConnected, setIsSocketConnected] = useState<boolean>(socketService.getConnected());
-  const [currentCall, setCurrentCall] = useState({
-    code: 'A123',
-    priorityType: 'normal',
-    priorityLabel: 'Atendimento Convencional (Normal)',
-    room: 'Sala 02 • Consultório Médico',
-    patientName: 'José Maria da Silva',
-    specialty: 'Clínico Geral',
-    doctor: 'Dra. Mariana Vasconcellos • Triagem: 08:30',
-  });
+  const [currentCall, setCurrentCall] = useState<CurrentCallState | null>(null);
 
   // Carrega e atualiza a fila de próximas senhas da UBS
   const loadUpcomingTickets = () => {
     tvService.getUpcoming().then((upcoming) => {
-      if (upcoming && upcoming.length > 0) {
+      if (Array.isArray(upcoming)) {
         setUpcomingTickets(
           upcoming.map((u: any) => ({
             code: u.code,
@@ -230,6 +165,8 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
           specialty: call.serviceLabel || call.service || 'Clínico Geral',
           doctor: call.doctor || call.professional || 'Consultório Designado',
         });
+      } else {
+        setCurrentCall(null);
       }
     }).catch(() => {});
 
@@ -324,6 +261,7 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
 
   // Ouvir a chamada atual com voz e sino
   const handleAnnounceCurrent = async () => {
+    if (!currentCall) return;
     setSoundEnabled(true);
     await soundService.unlockAudio();
     setIsFlashing(true);
@@ -387,47 +325,18 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
     });
   };
 
-  // Chamar o próximo da fila e avançar dinamicamente a lista
+  // Chamar o próximo da fila e remover da lista de próximas senhas
   const handleCallNextInQueue = () => {
     if (upcomingTickets.length === 0) return;
     const [next, ...rest] = upcomingTickets;
     handleCallTicket(next);
-
-    const now = new Date();
-    const nextMinutes = 35 + ((upcomingTickets.length * 7) % 25);
-    const newTime = new Date(now.getTime() + nextMinutes * 60000).toLocaleTimeString('pt-BR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    const recycledTicket: NextTicket = {
-      ...next,
-      estimatedTime: `Previsto: ${newTime}`,
-    };
-
-    setUpcomingTickets([...rest, recycledTicket]);
+    setUpcomingTickets(rest);
   };
 
-  // Chamar um paciente específico clicado na lista lateral e avançar a fila
+  // Chamar um paciente específico clicado na lista lateral
   const handleSelectAndCallTicket = (ticket: NextTicket) => {
     handleCallTicket(ticket);
-
-    const now = new Date();
-    const nextMinutes = 40 + ((upcomingTickets.length * 9) % 20);
-    const newTime = new Date(now.getTime() + nextMinutes * 60000).toLocaleTimeString('pt-BR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    const recycledTicket: NextTicket = {
-      ...ticket,
-      estimatedTime: `Previsto: ${newTime}`,
-    };
-
-    setUpcomingTickets((prev) => {
-      const filtered = prev.filter((t) => t.code !== ticket.code);
-      return [...filtered, recycledTicket];
-    });
+    setUpcomingTickets((prev) => prev.filter((t) => t.code !== ticket.code));
   };
 
   return (
@@ -534,75 +443,114 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
       <main className="tv-main-grid">
         {/* Card Chamada Atual (Branco com flash glow ao chamar) */}
         <section className={`tv-current-call-card ${isFlashing ? 'calling-flash' : ''}`}>
-          <div className="tv-card-top-badges">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <div className="tv-badge-current">
-                <span className="tv-pulse-dot"></span>
-                Chamada Atual
-              </div>
+          {currentCall ? (
+            <>
+              <div className="tv-card-top-badges">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <div className="tv-badge-current">
+                    <span className="tv-pulse-dot"></span>
+                    Chamada Atual
+                  </div>
 
-              <div className="tv-badge-type">
-                <span className="tv-type-dot"></span>
-                {currentCall.priorityLabel}
-              </div>
-            </div>
+                  <div className="tv-badge-type">
+                    <span className="tv-type-dot"></span>
+                    {currentCall.priorityLabel}
+                  </div>
+                </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <button
-                className="tv-sound-repeat-pill"
-                onClick={handleAnnounceCurrent}
-                title="Tocar sino e anúncio com voz em português desta senha agora"
-              >
-                <Volume2 size={16} />
-                <span>Ouvir Chamada com Voz &amp; Sino</span>
-              </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <button
+                    className="tv-sound-repeat-pill"
+                    onClick={handleAnnounceCurrent}
+                    title="Tocar sino e anúncio com voz em português desta senha agora"
+                  >
+                    <Volume2 size={16} />
+                    <span>Ouvir Chamada com Voz &amp; Sino</span>
+                  </button>
 
-              <button
-                className="tv-sound-repeat-pill"
-                style={{ backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' }}
-                onClick={handleCallNextInQueue}
-                title="Avançar e chamar a próxima senha da fila"
-              >
-                <Sparkles size={15} />
-                <span>Próxima Senha {upcomingTickets[0] ? `(${upcomingTickets[0].code})` : ''}</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="tv-ticket-center">
-            <div className="tv-ticket-label">Senha Chamada</div>
-            <div className="tv-ticket-code">{currentCall.code}</div>
-            <div>
-              <div className="tv-room-banner">
-                <DoorOpen size={26} />
-                {currentCall.room}
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <div className="tv-patient-section">
-              <div>
-                <div className="tv-patient-meta-label">Paciente</div>
-                <div className="tv-patient-name">{currentCall.patientName}</div>
-              </div>
-
-              <div className="tv-specialty-info">
-                <div className="tv-patient-meta-label">Especialidade / Profissional</div>
-                <div className="tv-specialty-name">{currentCall.specialty}</div>
-                <div className="tv-doctor-subtext">
-                  {currentCall.doctor}
+                  {upcomingTickets.length > 0 && (
+                    <button
+                      className="tv-sound-repeat-pill"
+                      style={{ backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' }}
+                      onClick={handleCallNextInQueue}
+                      title="Avançar e chamar a próxima senha da fila"
+                    >
+                      <Sparkles size={15} />
+                      <span>Próxima Senha ({upcomingTickets[0].code})</span>
+                    </button>
+                  )}
                 </div>
               </div>
-            </div>
 
-            <div className="tv-instruction-bar">
-              <Info size={20} className="tv-instruction-icon" />
-              <span>
-                Por favor, dirija-se à sala indicada portando documento oficial com foto e o Cartão SUS.
-              </span>
+              <div className="tv-ticket-center">
+                <div className="tv-ticket-label">Senha Chamada</div>
+                <div className="tv-ticket-code">{currentCall.code}</div>
+                <div>
+                  <div className="tv-room-banner">
+                    <DoorOpen size={26} />
+                    {currentCall.room}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div className="tv-patient-section">
+                  <div>
+                    <div className="tv-patient-meta-label">Paciente</div>
+                    <div className="tv-patient-name">{currentCall.patientName}</div>
+                  </div>
+
+                  <div className="tv-specialty-info">
+                    <div className="tv-patient-meta-label">Especialidade / Profissional</div>
+                    <div className="tv-specialty-name">{currentCall.specialty}</div>
+                    <div className="tv-doctor-subtext">
+                      {currentCall.doctor}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="tv-instruction-bar">
+                  <Info size={20} className="tv-instruction-icon" />
+                  <span>
+                    Por favor, dirija-se à sala indicada portando documento oficial com foto e o Cartão SUS.
+                  </span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+              height: '100%',
+              minHeight: '360px',
+              gap: '1rem',
+              padding: '2rem',
+            }}>
+              <div className="tv-badge-current">
+                <span className="tv-pulse-dot"></span>
+                Painel Conectado em Tempo Real
+              </div>
+              <div style={{ fontSize: '2.1rem', fontWeight: 800, color: '#0f2d59', marginTop: '0.5rem' }}>
+                Aguardando próxima chamada
+              </div>
+              <p style={{ fontSize: '1.05rem', color: '#64748b', maxWidth: '480px', lineHeight: 1.5 }}>
+                Assim que um profissional chamar um paciente no sistema, a senha e o consultório aparecerão automaticamente nesta tela.
+              </p>
+              {upcomingTickets.length > 0 && (
+                <button
+                  className="tv-sound-repeat-pill"
+                  style={{ backgroundColor: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8', marginTop: '0.5rem' }}
+                  onClick={handleCallNextInQueue}
+                >
+                  <Sparkles size={15} />
+                  <span>Chamar Próxima Senha ({upcomingTickets[0].code})</span>
+                </button>
+              )}
             </div>
-          </div>
+          )}
         </section>
 
         {/* Coluna Lateral: Próximas Senhas (interativas com clique para chamar) */}
@@ -624,34 +572,47 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
             </div>
 
             <div className="tv-next-list">
-              {upcomingTickets.slice(0, 4).map((t) => (
-                <div
-                  key={t.code}
-                  className={`tv-next-item ${t.priorityType}`}
-                  onClick={() => handleSelectAndCallTicket(t)}
-                  title="Clique para chamar esta senha imediatamente no painel de TV com áudio e voz"
-                >
-                  <div className="tv-next-item-top">
-                    <div className="tv-next-item-code-group">
-                      <span className="tv-next-item-code">{t.code}</span>
-                      <span className={`tv-tag-priority ${t.priorityType}`}>
-                        {t.priorityLabel}
+              {upcomingTickets.length === 0 ? (
+                <div style={{
+                  textAlign: 'center',
+                  padding: '2.5rem 1rem',
+                  color: '#94a3b8',
+                  fontSize: '0.95rem',
+                  border: '1px dashed rgba(148, 163, 184, 0.35)',
+                  borderRadius: '12px',
+                }}>
+                  Nenhum paciente aguardando na fila no momento.
+                </div>
+              ) : (
+                upcomingTickets.slice(0, 4).map((t) => (
+                  <div
+                    key={t.code}
+                    className={`tv-next-item ${t.priorityType}`}
+                    onClick={() => handleSelectAndCallTicket(t)}
+                    title="Clique para chamar esta senha imediatamente no painel de TV com áudio e voz"
+                  >
+                    <div className="tv-next-item-top">
+                      <div className="tv-next-item-code-group">
+                        <span className="tv-next-item-code">{t.code}</span>
+                        <span className={`tv-tag-priority ${t.priorityType}`}>
+                          {t.priorityLabel}
+                        </span>
+                      </div>
+                      <span className="tv-tag-status" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#10b981', fontWeight: 700 }}>
+                        <Volume2 size={13} />
+                        Chamar
                       </span>
                     </div>
-                    <span className="tv-tag-status" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#10b981', fontWeight: 700 }}>
-                      <Volume2 size={13} />
-                      Chamar
-                    </span>
-                  </div>
 
-                  <div className="tv-next-item-name">{t.name}</div>
+                    <div className="tv-next-item-name">{t.name}</div>
 
-                  <div className="tv-next-item-meta">
-                    <span>{t.details}</span>
-                    <span style={{ fontWeight: 600 }}>{t.estimatedTime}</span>
+                    <div className="tv-next-item-meta">
+                      <span>{t.details}</span>
+                      <span style={{ fontWeight: 600 }}>{t.estimatedTime}</span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
 
