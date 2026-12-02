@@ -138,6 +138,44 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
     }
   };
 
+  // Máscara automática de CPF: 000.000.000-00
+  const handleCpfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const digits = e.target.value.replace(/\D/g, '').slice(0, 11);
+    let formatted = digits;
+    if (digits.length > 9) {
+      formatted = `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+    } else if (digits.length > 6) {
+      formatted = `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
+    } else if (digits.length > 3) {
+      formatted = `${digits.slice(0, 3)}.${digits.slice(3)}`;
+    }
+    setCpf(formatted);
+  };
+
+  // Máscara automática de Data de Nascimento: DD/MM/AAAA
+  const handleBirthDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+    let formatted = digits;
+    if (digits.length > 4) {
+      formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    } else if (digits.length > 2) {
+      formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    }
+    setBirthDate(formatted);
+  };
+
+  // Máscara automática de CNS (Cartão SUS): 000 0000 0000 0000
+  const handleCnsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const digits = e.target.value.replace(/\D/g, '').slice(0, 15);
+    const parts = [
+      digits.slice(0, 3),
+      digits.slice(3, 7),
+      digits.slice(7, 11),
+      digits.slice(11, 15),
+    ].filter(Boolean);
+    setCns(parts.join(' '));
+  };
+
   const MONTH_NAMES = [
     'Janeiro',
     'Fevereiro',
@@ -418,9 +456,11 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                   <Fingerprint size={16} />
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={14}
                     placeholder="000.000.000-00"
                     value={cpf}
-                    onChange={(e) => setCpf(e.target.value)}
+                    onChange={handleCpfChange}
                     required
                   />
                 </div>
@@ -434,9 +474,11 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                   <CalendarIcon size={16} />
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={10}
                     placeholder="DD/MM/AAAA"
                     value={birthDate}
-                    onChange={(e) => setBirthDate(e.target.value)}
+                    onChange={handleBirthDateChange}
                     required
                   />
                 </div>
@@ -462,9 +504,11 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                 <CreditCard size={16} />
                 <input
                   type="text"
+                  inputMode="numeric"
+                  maxLength={18}
                   placeholder="000 0000 0000 0000"
                   value={cns}
-                  onChange={(e) => setCns(e.target.value)}
+                  onChange={handleCnsChange}
                   onBlur={handleCnsBlur}
                 />
               </div>
