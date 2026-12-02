@@ -51,7 +51,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
 
   const [selectedTime, setSelectedTime] = useState('10:00 (Agora)');
   const [availableRooms, setAvailableRooms] = useState<Array<{ id: string; name: string; label: string; assignedProfessional?: string }>>([]);
-  const [selectedRoom, setSelectedRoom] = useState('Consultório 02');
+  const [selectedRoom, setSelectedRoom] = useState('');
   const [selectedRoomId, setSelectedRoomId] = useState('');
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -287,6 +287,9 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       setCns('');
       setPhone('');
       setPriority('COMUM');
+      statsService.getDashboard()
+        .then((s) => setQueueMetrics({ totalWaiting: s.totalWaiting || 0, averageWaitMinutes: s.averageWaitMinutes || 0 }))
+        .catch(() => {});
       if (result.receipt) {
         setReceiptModal(result.receipt);
       } else {
@@ -538,7 +541,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
               </div>
 
               <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#16a34a', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', padding: '0.2rem 0.65rem', borderRadius: 999 }}>
-                4 Disponíveis
+                Atendimento SUS
               </span>
             </div>
 
@@ -562,7 +565,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                 </div>
                 <div className="specialty-doctors-active">
                   <span className="dot"></span>
-                  2 Médicos ativos
+                  Atendimento Clínico
                 </div>
               </div>
 
@@ -585,7 +588,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                 </div>
                 <div className="specialty-doctors-active">
                   <span className="dot"></span>
-                  1 Médico ativo
+                  Saúde Infantil
                 </div>
               </div>
 
@@ -608,7 +611,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                 </div>
                 <div className="specialty-doctors-active">
                   <span className="dot"></span>
-                  1 Médica ativa
+                  Saúde da Mulher
                 </div>
               </div>
 
@@ -631,7 +634,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                 </div>
                 <div className="specialty-doctors-active">
                   <span className="dot"></span>
-                  2 Dentistas ativos
+                  Saúde Bucal
                 </div>
               </div>
             </div>
@@ -833,15 +836,17 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
               </div>
 
               <div className="summary-card-code-group">
-                <div className="summary-card-code-label">Senha Prevista</div>
-                <div className="summary-card-code-value">P-038</div>
+                <div className="summary-card-code-label">Prefixo da Senha</div>
+                <div className="summary-card-code-value">
+                  {priority === 'COMUM' ? 'NOR-•••' : 'PRE-•••'}
+                </div>
               </div>
             </div>
 
             <div className="summary-rows-box">
               <div className="summary-row-item">
                 <span className="label">Cidadão(ã):</span>
-                <span className="value">{name}</span>
+                <span className="value">{name || 'A preencher'}</span>
               </div>
 
               <div className="summary-row-item">
@@ -866,7 +871,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
 
               <div className="summary-row-item">
                 <span className="label">Localização:</span>
-                <span className="value">{selectedRoom.split(' (')[0]}</span>
+                <span className="value">{(selectedRoom || 'A definir').split(' (')[0]}</span>
               </div>
             </div>
 
@@ -927,7 +932,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
               <input
                 type="text"
-                placeholder="Ex: Maria, 489.201 ou 702409..."
+                placeholder="Digite o nome, CPF ou número do CNS..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleSearchCadsus())}

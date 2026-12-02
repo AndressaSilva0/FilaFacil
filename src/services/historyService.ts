@@ -90,7 +90,41 @@ class HistoryService {
   }
 
   public async getById(id: string): Promise<HistoryDetailsResponse> {
-    return api.get<HistoryDetailsResponse>(`/history/${id}`);
+    const raw = await api.get<any>(`/history/${id}`);
+    const t = raw.ticket || raw;
+    const timeline = (raw.timeline || []).map((step: any) => ({
+      stage: step.stage || step.step || 'Registro',
+      timestamp: step.timestamp || null,
+      description: step.description || '',
+    }));
+
+    return {
+      ticket: {
+        id: t.id,
+        code: t.code,
+        patientName: t.patientName || t.name || '',
+        cpf: t.cpf,
+        cartaoSus: t.cartaoSus,
+        priority: t.priority || 'NORMAL',
+        priorityLabel: t.priorityLabel || t.priority || 'Convencional',
+        service: t.service || '',
+        serviceLabel: t.serviceLabel || t.service || '',
+        status: t.status,
+        createdAt: t.createdAt || raw.rawTimestamps?.createdAt || new Date().toISOString(),
+        calledAt: t.calledAt || raw.rawTimestamps?.calledAt,
+        attendedAt: t.attendedAt || raw.rawTimestamps?.attendedAt,
+        finishedAt: t.finishedAt || raw.rawTimestamps?.finishedAt,
+        room: t.room,
+        professional: t.professional || t.doctor,
+        cidCode: t.cidCode || t.cid,
+        notes: t.notes,
+        waitTimeMinutes: raw.waitTimeMinutes ?? t.waitTimeMinutes,
+        consultationDurationMinutes: raw.consultationDurationMinutes ?? t.consultationTimeMinutes ?? t.consultationDurationMinutes,
+      },
+      timeline,
+      waitTimeMinutes: raw.waitTimeMinutes ?? t.waitTimeMinutes,
+      consultationDurationMinutes: raw.consultationDurationMinutes ?? t.consultationTimeMinutes ?? t.consultationDurationMinutes,
+    };
   }
 
   public async exportHistory(format: 'csv' | 'xlsx' = 'csv', params?: HistoryQueryParams): Promise<void> {

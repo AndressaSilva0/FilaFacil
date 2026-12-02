@@ -19,6 +19,7 @@ import { socketService, type TicketCalledPayload } from '../services/socketServi
 import CastModal from '../components/CastModal';
 import { castService } from '../services/castService';
 import { tvService } from '../services/tvService';
+import { ticketService } from '../services/ticketService';
 import { authService } from '../services/authService';
 import { normalizeUnitName } from '../utils/units';
 import '../styles/tv-panel.css';
@@ -28,6 +29,7 @@ interface TVPanelPageProps {
 }
 
 interface NextTicket {
+  id?: string;
   code: string;
   priorityType: 'preferencial' | 'normal' | 'exames' | 'urgente';
   priorityLabel: string;
@@ -77,6 +79,7 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
       if (Array.isArray(upcoming)) {
         setUpcomingTickets(
           upcoming.map((u: any) => ({
+            id: u.id,
             code: u.code,
             priorityType: (u.priorityType || u.priority || '').toLowerCase().includes('urg')
               ? 'urgente'
@@ -287,7 +290,7 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
     });
   };
 
-  // Chamar uma senha da lista lateral no painel
+  // Chamar uma senha da lista lateral no painel (persiste no backend se autenticado)
   const handleCallTicket = async (ticket: NextTicket) => {
     setSoundEnabled(true);
     await soundService.unlockAudio();
@@ -297,6 +300,14 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
     const detailsParts = ticket.details.split('•');
     const specialty = detailsParts[0]?.trim() || 'Consulta';
     const room = detailsParts[1]?.trim() || 'Consultório';
+
+    if (authService.isAuthenticated() && ticket.id) {
+      try {
+        await ticketService.callTicket(ticket.id);
+      } catch {
+        // Segue com anúncio local caso não autenticado ou erro pontual
+      }
+    }
 
     const newCall = {
       code: ticket.code,
@@ -382,8 +393,8 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
           </div>
 
           <div className="tv-clock-box">
-            <div className="tv-clock-time">{currentTime || '17 : 36 : 10'}</div>
-            <div className="tv-clock-date">{currentDate || '17 DE SETEMBRO DE 2026'}</div>
+            <div className="tv-clock-time">{currentTime || '--:--:--'}</div>
+            <div className="tv-clock-date">{currentDate || ''}</div>
           </div>
 
           {/* Botão de Conexão com Smart TV / Telão */}

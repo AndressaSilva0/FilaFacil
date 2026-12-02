@@ -233,7 +233,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               Tempo Real • Conectado via Socket.IO
             </span>
             <span className="badge-updated">
-              Atualizado às {currentTimeFormatted || '10:42'}
+              Atualizado às {currentTimeFormatted || '--:--'}
             </span>
           </div>
 
