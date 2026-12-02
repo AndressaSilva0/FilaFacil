@@ -37,6 +37,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
   const [birthDate, setBirthDate] = useState('');
   const [cns, setCns] = useState('');
   const [phone, setPhone] = useState('');
+  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [notes] = useState('');
   const [priority, setPriority] = useState<PriorityTypeModern>('COMUM');
   const [specialty, setSpecialty] = useState<SpecialtyKeyModern>('CLINICO');
@@ -90,13 +91,14 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
   };
 
   const handleSelectPatient = (p: SearchPatientResult) => {
+    setSelectedPatientId(p.id);
     setName(p.name);
     if (p.cpf) setCpf(p.cpf);
     if (p.susCard) setCns(p.susCard);
     if (p.birthDate) {
       const d = new Date(p.birthDate);
       if (!isNaN(d.getTime())) {
-        setBirthDate(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`);
+        setBirthDate(`${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`);
       }
     }
     if (p.phone) setPhone(p.phone);
@@ -107,6 +109,33 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       else if (p.specialCondition.toLowerCase().includes('pcd')) setPriority('PCD');
     }
     setShowSearchModal(false);
+  };
+
+  // Se o usuário informar um CNS e o nome ainda estiver em branco, tenta localizar no banco real.
+  // Se não existir ou se o usuário já tiver preenchido os próprios dados, mantém exatamente o que foi digitado.
+  const handleCnsBlur = async () => {
+    const digits = cns.replace(/\D/g, '');
+    if (digits.length < 10 || name.trim() !== '') return;
+    try {
+      const results = await patientService.search(digits);
+      if (results && results.length > 0) {
+        const match = results[0];
+        setSelectedPatientId(match.id);
+        setName(match.name);
+        if (match.cpf && !cpf.trim()) setCpf(match.cpf);
+        if (match.birthDate && !birthDate.trim()) {
+          const d = new Date(match.birthDate);
+          if (!isNaN(d.getTime())) {
+            setBirthDate(`${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`);
+          }
+        }
+        if (match.phone && !phone.trim()) setPhone(match.phone);
+        setSuccessToast(`Paciente localizado pelo CNS: ${match.name}`);
+        setTimeout(() => setSuccessToast(null), 3000);
+      }
+    } catch {
+      // Sem resultados ou offline: mantém os dados digitados
+    }
   };
 
   const MONTH_NAMES = [
@@ -234,12 +263,14 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
 
     try {
       const result = await ticketService.createTicket({
+        patientId: selectedPatientId || undefined,
         patientName: name,
         cpf,
         cartaoSus: cns,
         birthDate,
         phone,
         priority,
+        specialCondition: priorityLabels[priority],
         service: specialty,
         roomId: selectedRoomId || undefined,
         room: selectedRoom,
@@ -249,6 +280,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       });
 
       setIsSubmitting(false);
+      setSelectedPatientId(null);
       setName('');
       setCpf('');
       setBirthDate('');
@@ -412,10 +444,16 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
             <div className="modern-input-group">
               <div className="modern-input-label-row">
                 <span className="modern-input-label">Cartão Nacional de Saúde (CNS)</span>
-                <span style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                  <CheckCircle2 size={13} />
-                  Vinculado ao SUS
-                </span>
+                {selectedPatientId ? (
+                  <span style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <CheckCircle2 size={13} />
+                    Localizado na base
+                  </span>
+                ) : (
+                  <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+                    Opcional
+                  </span>
+                )}
               </div>
               <div className="modern-input-field">
                 <CreditCard size={16} />
@@ -424,6 +462,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                   placeholder="000 0000 0000 0000"
                   value={cns}
                   onChange={(e) => setCns(e.target.value)}
+                  onBlur={handleCnsBlur}
                 />
               </div>
             </div>

@@ -47,12 +47,15 @@ class TicketService {
   }
 
   public async createTicket(data: {
+    patientId?: string;
     patientName: string;
     cpf?: string;
     cartaoSus?: string;
     birthDate?: string;
+    age?: number;
     phone?: string;
     priority: PriorityLevel | string;
+    specialCondition?: string;
     service: ServiceType | string;
     notes?: string;
     roomId?: string;
@@ -125,14 +128,31 @@ class TicketService {
   }
 
   private mapTicket(t: any): Ticket {
+    const rawBirth = t.birthDate || t.patient?.birthDate || undefined;
+    let computedAge: number | undefined = typeof t.age === 'number' ? t.age : undefined;
+    if (computedAge === undefined && rawBirth) {
+      const b = new Date(rawBirth);
+      if (!isNaN(b.getTime())) {
+        const now = new Date();
+        let a = now.getUTCFullYear() - b.getUTCFullYear();
+        const mDiff = now.getUTCMonth() - b.getUTCMonth();
+        if (mDiff < 0 || (mDiff === 0 && now.getUTCDate() < b.getUTCDate())) {
+          a--;
+        }
+        if (a >= 0 && a <= 130) computedAge = a;
+      }
+    }
+
     return {
       id: t.id,
       code: t.code,
       patientId: t.patientId,
       patientName: t.patientName,
-      cpf: t.cpf,
-      cartaoSus: t.cartaoSus,
-      age: t.age,
+      cpf: t.cpf || t.patient?.cpf,
+      cartaoSus: t.cartaoSus || t.patient?.susCard,
+      birthDate: rawBirth,
+      phone: t.phone || t.patient?.phone,
+      age: computedAge,
       priority: t.priority as PriorityLevel,
       priorityLabel: t.priorityLabel,
       service: t.service as ServiceType,

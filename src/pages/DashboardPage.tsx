@@ -424,7 +424,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                           </span>
                           <div className="patient-info-col">
                             <span className="patient-info-name">{item.patientName}</span>
-                            <span className="patient-info-sus">SUS: {item.cartaoSus || 'Cadastrado'}</span>
+                            <span className="patient-info-sus">
+                              {item.cartaoSus ? `SUS: ${item.cartaoSus}` : item.cpf ? `CPF: ${item.cpf}` : 'Sem documento'}
+                              {item.age !== undefined && item.age !== null ? ` • ${item.age} anos` : ''}
+                            </span>
                           </div>
                         </div>
                       </td>

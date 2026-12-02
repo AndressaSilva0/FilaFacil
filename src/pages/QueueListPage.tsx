@@ -38,7 +38,7 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
   const [selectedRoom, setSelectedRoom] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
-  const [queueDate, setQueueDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [queueDate, setQueueDate] = useState('');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -466,7 +466,9 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
                     </td>
 
                     <td>
-                      <span style={{ color: '#334155', fontWeight: 600 }}>{item.age ? `${item.age} anos` : '---'}</span>
+                      <span style={{ color: '#334155', fontWeight: 600 }}>
+                        {item.age !== undefined && item.age !== null ? `${item.age} anos` : '---'}
+                      </span>
                     </td>
 
                     <td>

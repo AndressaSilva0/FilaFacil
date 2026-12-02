@@ -38,6 +38,8 @@ export interface Ticket {
   patientName: string;
   cpf?: string;
   cartaoSus?: string;
+  birthDate?: string;
+  phone?: string;
   age?: number;
   priority: PriorityLevel;
   priorityLabel?: string;
