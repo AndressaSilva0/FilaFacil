@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   TrendingUp,
   Clock,
@@ -8,6 +8,11 @@ import {
   Building2,
   Activity,
   Award,
+  FileSpreadsheet,
+  Printer,
+  Calendar,
+  FileText,
+  RefreshCw,
 } from 'lucide-react';
 import StatCard from '../components/StatCard';
 import type { InternalScreen } from '../components/AppLayout';
@@ -20,27 +25,55 @@ interface StatisticsPageProps {
 }
 
 export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
-  const [period, setPeriod] = useState<'today' | 'week' | 'month'>('today');
+  const [period, setPeriod] = useState<'today' | 'week' | 'month' | 'custom'>('today');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [specialtyFilter, setSpecialtyFilter] = useState('ALL');
+  const [roomFilter, setRoomFilter] = useState('ALL');
   const [report, setReport] = useState<AnalyticalReportResponse | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
-  const [isExporting, setIsExporting] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<'pdf' | 'csv' | null>(null);
+
+  const buildFilterParams = useCallback(() => {
+    return {
+      period,
+      startDate: period === 'custom' ? startDate || undefined : undefined,
+      endDate: period === 'custom' ? endDate || undefined : undefined,
+      specialty: specialtyFilter === 'ALL' ? undefined : specialtyFilter,
+      room: roomFilter === 'ALL' ? undefined : roomFilter,
+    };
+  }, [period, startDate, endDate, specialtyFilter, roomFilter]);
+
+  const loadReport = useCallback(async () => {
+    if (period === 'custom' && !startDate && !endDate) return;
+    setIsLoading(true);
+    try {
+      const data = await statsService.getReports(buildFilterParams());
+      setReport(data);
+    } catch (err) {
+      console.warn('Erro ao gerar relatório:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [period, startDate, endDate, buildFilterParams]);
 
   useEffect(() => {
-    statsService.getReports(period).then(setReport).catch(console.warn);
-  }, [period]);
+    loadReport();
+  }, [loadReport]);
 
   useEffect(() => {
     roomService.list().then(setRooms).catch(() => {});
   }, []);
 
-  const handleExportPdf = async () => {
-    setIsExporting(true);
+  const handleExport = async (format: 'pdf' | 'csv') => {
+    setExportingFormat(format);
     try {
-      await statsService.exportPdf();
+      await statsService.exportReport(format, buildFilterParams());
     } catch (err: any) {
-      alert(err.message || 'Erro ao exportar relatório em PDF.');
+      alert(err.message || `Erro ao gerar relatório em ${format.toUpperCase()}.`);
     } finally {
-      setIsExporting(false);
+      setExportingFormat(null);
     }
   };
 
@@ -56,89 +89,162 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
         <div className="page-header-left">
           <div className="page-breadcrumb">
             <span className="dot"></span>
-            RELATÓRIOS &amp; DESEMPENHO OPERACIONAL • SUS UBS
+            CENTRAL DE RELATÓRIOS &amp; ESTATÍSTICAS • SUS UBS
           </div>
-          <h1 className="page-title">Estatísticas de Atendimento</h1>
+          <h1 className="page-title">Estatísticas &amp; Gerador de Relatórios</h1>
           <p className="page-subtitle">
-            Indicadores de tempo de espera, produtividade dos consultórios e fluxo de acolhimento.
+            Gere relatórios analíticos em PDF ou planilha CSV por período, especialidade ou consultório.
           </p>
         </div>
 
-        <div className="page-header-right">
-          <div style={{ display: 'flex', gap: '0.5rem', backgroundColor: '#f1f5f9', padding: '0.25rem', borderRadius: '10px' }}>
-            <button
-              style={{
-                border: 'none',
-                padding: '0.45rem 0.85rem',
-                borderRadius: '8px',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                backgroundColor: period === 'today' ? '#ffffff' : 'transparent',
-                color: period === 'today' ? '#0f2d59' : '#64748b',
-                boxShadow: period === 'today' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-              }}
-              onClick={() => setPeriod('today')}
-            >
-              Hoje
-            </button>
-            <button
-              style={{
-                border: 'none',
-                padding: '0.45rem 0.85rem',
-                borderRadius: '8px',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                backgroundColor: period === 'week' ? '#ffffff' : 'transparent',
-                color: period === 'week' ? '#0f2d59' : '#64748b',
-                boxShadow: period === 'week' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-              }}
-              onClick={() => setPeriod('week')}
-            >
-              Últimos 7 dias
-            </button>
-            <button
-              style={{
-                border: 'none',
-                padding: '0.45rem 0.85rem',
-                borderRadius: '8px',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                backgroundColor: period === 'month' ? '#ffffff' : 'transparent',
-                color: period === 'month' ? '#0f2d59' : '#64748b',
-                boxShadow: period === 'month' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-              }}
-              onClick={() => setPeriod('month')}
-            >
-              Este Mês
-            </button>
-          </div>
+        <div className="page-header-right" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button
+            className="btn-header-outline"
+            onClick={loadReport}
+            disabled={isLoading}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+          >
+            <RefreshCw size={15} />
+            {isLoading ? 'Atualizando...' : 'Atualizar Prévia'}
+          </button>
+
+          <button
+            className="btn-header-outline"
+            onClick={() => window.print()}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+          >
+            <Printer size={15} />
+            Imprimir
+          </button>
+
+          <button
+            className="btn-header-outline"
+            onClick={() => handleExport('csv')}
+            disabled={exportingFormat !== null}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', color: '#065f46', borderColor: '#a7f3d0', backgroundColor: '#ecfdf5' }}
+          >
+            <FileSpreadsheet size={16} />
+            {exportingFormat === 'csv' ? 'Gerando CSV...' : 'Exportar CSV (Excel)'}
+          </button>
 
           <button
             className="btn-primary"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.65rem 1.25rem', borderRadius: '10px' }}
-            onClick={handleExportPdf}
-            disabled={isExporting}
+            onClick={() => handleExport('pdf')}
+            disabled={exportingFormat !== null}
           >
             <Download size={16} />
-            {isExporting ? 'Gerando PDF...' : 'Exportar Relatório PDF'}
+            {exportingFormat === 'pdf' ? 'Gerando PDF...' : 'Gerar Relatório PDF'}
           </button>
+        </div>
+      </div>
+
+      {/* Painel de Filtros do Gerador de Relatório */}
+      <div
+        style={{
+          backgroundColor: '#ffffff',
+          borderRadius: '16px',
+          border: '1px solid #e2e8f0',
+          padding: '1.15rem 1.4rem',
+          marginBottom: '1.5rem',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '1rem',
+        }}
+      >
+        <div style={{ display: 'flex', gap: '0.4rem', backgroundColor: '#f1f5f9', padding: '0.25rem', borderRadius: '10px', flexWrap: 'wrap' }}>
+          {[
+            { id: 'today', label: 'Hoje' },
+            { id: 'week', label: 'Últimos 7 dias' },
+            { id: 'month', label: 'Este Mês' },
+            { id: 'custom', label: 'Período Personalizado' },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setPeriod(opt.id as any)}
+              style={{
+                border: 'none',
+                padding: '0.48rem 0.9rem',
+                borderRadius: '8px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                backgroundColor: period === opt.id ? '#ffffff' : 'transparent',
+                color: period === opt.id ? '#0f2d59' : '#64748b',
+                boxShadow: period === opt.id ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+              }}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          {period === 'custom' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <Calendar size={15} color="#2563eb" />
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                title="Data inicial"
+                style={{ padding: '0.42rem 0.6rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.82rem' }}
+              />
+              <span style={{ fontSize: '0.8rem', color: '#64748b' }}>até</span>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                title="Data final"
+                style={{ padding: '0.42rem 0.6rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.82rem' }}
+              />
+            </div>
+          )}
+
+          <select
+            value={specialtyFilter}
+            onChange={(e) => setSpecialtyFilter(e.target.value)}
+            style={{ padding: '0.48rem 0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.82rem', fontWeight: 600, backgroundColor: '#ffffff' }}
+          >
+            <option value="ALL">Todas as Especialidades</option>
+            <option value="Clínico Geral">Clínico Geral</option>
+            <option value="Pediatria">Pediatria</option>
+            <option value="Ginecologia">Ginecologia</option>
+            <option value="Odontologia">Odontologia</option>
+            <option value="Enfermagem">Enfermagem</option>
+            <option value="Triagem">Triagem</option>
+            <option value="Vacinação">Vacinação</option>
+          </select>
+
+          <select
+            value={roomFilter}
+            onChange={(e) => setRoomFilter(e.target.value)}
+            style={{ padding: '0.48rem 0.8rem', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.82rem', fontWeight: 600, backgroundColor: '#ffffff' }}
+          >
+            <option value="ALL">Todas as Salas / Consultórios</option>
+            {rooms.map((r) => (
+              <option key={r.id} value={r.name}>
+                {r.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
       {/* 4 Cards de Métricas */}
       <div className="stats-row">
         <StatCard
-          label="Total Atendimentos"
+          label="Total no Período"
           value={String(total)}
-          unit="pacientes"
+          unit="registros"
           icon={<Users size={24} />}
           iconColor="blue"
           accentColor="#2563eb"
           badge={{
-            text: 'Volume consolidado',
+            text: `${attended} atendidos`,
             variant: 'green',
             icon: <TrendingUp size={12} />,
           }}
@@ -172,21 +278,21 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
         />
 
         <StatCard
-          label="Em Aguardo / Salas"
-          value={String(report?.waiting ?? 0)}
-          unit="na fila agora"
+          label="Duração Média Consulta"
+          value={String(report?.averageConsultationMinutes ?? 0)}
+          unit="minutos"
           icon={<Award size={24} />}
           iconColor="yellow"
           accentColor="#f59e0b"
           badge={{
-            text: `${rooms.length} salas cadastradas`,
+            text: `${report?.waiting ?? 0} na fila agora`,
             variant: 'green',
           }}
         />
       </div>
 
       {/* Grid de Seções de Análise */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '1.5rem', marginTop: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem', marginTop: '1.5rem' }}>
         {/* Distribuição por Especialidade */}
         <div style={{
           backgroundColor: '#ffffff',
@@ -199,7 +305,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
               <h2 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f2d59' }}>
                 Atendimentos por Especialidade
               </h2>
-              <p style={{ fontSize: '0.78rem', color: '#64748b' }}>Volume e proporção no período selecionado ({report?.period || period})</p>
+              <p style={{ fontSize: '0.78rem', color: '#64748b' }}>Período: {report?.periodLabel || period}</p>
             </div>
             <Activity size={20} color="#2563eb" />
           </div>
@@ -219,7 +325,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
               ))
             ) : (
               <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8', fontSize: '0.88rem' }}>
-                Nenhum atendimento registrado neste período ainda.
+                Nenhum atendimento registrado neste período.
               </div>
             )}
           </div>
@@ -235,9 +341,9 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
             <div>
               <h2 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f2d59' }}>
-                Fluxo por Faixa Horária
+                Fluxo por Faixa Horária (BRT)
               </h2>
-              <p style={{ fontSize: '0.78rem', color: '#64748b' }}>Distribuição real de chamadas registradas</p>
+              <p style={{ fontSize: '0.78rem', color: '#64748b' }}>Distribuição real no horário de Brasília</p>
             </div>
             <Clock size={20} color="#16a34a" />
           </div>
@@ -277,6 +383,83 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
             })}
           </div>
         </div>
+      </div>
+
+      {/* Prévia da Tabela Detalhada do Relatório */}
+      <div style={{
+        backgroundColor: '#ffffff',
+        borderRadius: '16px',
+        border: '1px solid #e2e8f0',
+        padding: '1.5rem',
+        marginTop: '1.5rem',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f2d59' }}>
+              Prévia Detalhada do Relatório ({report?.attendances?.length || 0} registro(s))
+            </h2>
+            <p style={{ fontSize: '0.78rem', color: '#64748b' }}>
+              Estes registros compõem o PDF analítico e a planilha CSV exportada
+            </p>
+          </div>
+          <FileText size={20} color="#2563eb" />
+        </div>
+
+        {!report?.attendances || report.attendances.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8', fontSize: '0.9rem' }}>
+            Nenhum atendimento finalizado ou ausência registrada para os filtros selecionados.
+          </div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table className="modern-table" style={{ width: '100%' }}>
+              <thead>
+                <tr>
+                  <th>Senha</th>
+                  <th>Paciente</th>
+                  <th>Especialidade</th>
+                  <th>Consultório / Profissional</th>
+                  <th>Data e Hora</th>
+                  <th>Espera</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.attendances.map((item) => (
+                  <tr key={item.id}>
+                    <td style={{ fontWeight: 800, color: '#0f2d59' }}>{item.code}</td>
+                    <td>
+                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.patientName}</div>
+                      <div style={{ fontSize: '0.74rem', color: '#64748b' }}>{item.priorityLabel}</div>
+                    </td>
+                    <td>{item.serviceLabel}</td>
+                    <td>
+                      <div style={{ fontWeight: 600 }}>{item.room}</div>
+                      <div style={{ fontSize: '0.74rem', color: '#64748b' }}>{item.professional}</div>
+                    </td>
+                    <td style={{ fontSize: '0.82rem', color: '#475569' }}>{item.dateFormatted}</td>
+                    <td style={{ fontWeight: 600 }}>
+                      {item.waitTimeMinutes !== null ? `${item.waitTimeMinutes} min` : '—'}
+                    </td>
+                    <td>
+                      <span
+                        style={{
+                          padding: '0.2rem 0.6rem',
+                          borderRadius: '999px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          backgroundColor: item.status === 'Atendido' ? '#dcfce7' : '#fee2e2',
+                          color: item.status === 'Atendido' ? '#166534' : '#991b1b',
+                        }}
+                      >
+                        {item.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Consultórios da Unidade */}

@@ -49,7 +49,7 @@ const navItems: { id: InternalScreen; label: string; icon: React.ReactNode }[] =
   { id: 'add-queue', label: 'Adicionar na Fila', icon: <UserPlus size={18} /> },
   { id: 'queue-list', label: 'Consultar Fila', icon: <Search size={18} /> },
   { id: 'tv-panel', label: 'Painel de Chamada', icon: <Tv size={18} /> },
-  { id: 'statistics', label: 'Estatísticas', icon: <BarChart3 size={18} /> },
+  { id: 'statistics', label: 'Relatórios & Estatísticas', icon: <BarChart3 size={18} /> },
   { id: 'history', label: 'Histórico', icon: <Clock size={18} /> },
   { id: 'profile', label: 'Meu Perfil', icon: <UserCog size={18} /> },
 ];
