@@ -114,7 +114,14 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
         setIsClockOpen(false);
       }
     };
-    if (isClockOpen) document.addEventListener('mousedown', onOutside);
+    if (isClockOpen) {
+      document.addEventListener('mousedown', onOutside);
+      requestAnimationFrame(() => {
+        clockWrapRef.current?.querySelectorAll('.clock-unit-btn.active').forEach((el) => {
+          el.scrollIntoView({ block: 'center' });
+        });
+      });
+    }
     return () => document.removeEventListener('mousedown', onOutside);
   }, [isClockOpen]);
   const [availableRooms, setAvailableRooms] = useState<Array<{ id: string; name: string; label: string; assignedProfessional?: string }>>([]);
@@ -943,71 +950,54 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
 
               {isClockOpen && (() => {
                 const [curH, curM] = selectedTime.split(':');
-                const minutePresets = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+                const allHours = Array.from({ length: 24 }, (_, idx) => String(idx).padStart(2, '0'));
+                const allMinutes = Array.from({ length: 60 }, (_, idx) => String(idx).padStart(2, '0'));
                 return (
                   <div className="clock-popover-card">
                     <div className="clock-popover-header">
-                      <span>Selecione a Hora e Minuto (24h BR)</span>
-                      <span style={{ color: '#1d4ed8' }}>{selectedTime}</span>
+                      <span>Escolha a Hora e o Minuto (24h)</span>
+                      <span style={{ color: '#1d4ed8', fontSize: '0.88rem' }}>{selectedTime}</span>
                     </div>
                     <div className="clock-columns">
                       <div>
-                        <div className="clock-col-title">Hora (00h–23h)</div>
-                        <div className="clock-hours-grid">
-                          {Array.from({ length: 24 }, (_, idx) => String(idx).padStart(2, '0')).map((h) => (
+                        <div className="clock-col-title">Hora</div>
+                        <div className="clock-scroll-list">
+                          {allHours.map((h) => (
                             <button
                               key={h}
                               type="button"
                               className={`clock-unit-btn ${curH === h ? 'active' : ''}`}
                               onClick={() => applySelectedTime(`${h}:${curM || '00'}`)}
                             >
-                              {h}h
+                              {h}
                             </button>
                           ))}
                         </div>
                       </div>
                       <div>
                         <div className="clock-col-title">Minuto</div>
-                        <div className="clock-mins-grid">
-                          {minutePresets.map((m) => (
+                        <div className="clock-scroll-list">
+                          {allMinutes.map((m) => (
                             <button
                               key={m}
                               type="button"
                               className={`clock-unit-btn ${curM === m ? 'active' : ''}`}
                               onClick={() => applySelectedTime(`${curH || '08'}:${m}`)}
                             >
-                              :{m}
+                              {m}
                             </button>
                           ))}
                         </div>
                       </div>
                     </div>
                     <div className="clock-fine-row">
-                      <div style={{ display: 'flex', gap: '0.35rem' }}>
-                        <button
-                          type="button"
-                          className="clock-unit-btn"
-                          style={{ padding: '0.3rem 0.55rem' }}
-                          onClick={() => applySelectedTime(addMinutesHHMM(selectedTime, -1))}
-                        >
-                          -1 min
-                        </button>
-                        <button
-                          type="button"
-                          className="clock-unit-btn"
-                          style={{ padding: '0.3rem 0.55rem' }}
-                          onClick={() => applySelectedTime(addMinutesHHMM(selectedTime, 1))}
-                        >
-                          +1 min
-                        </button>
-                      </div>
                       <button
                         type="button"
                         className="time-now-btn"
-                        style={{ padding: '0.35rem 0.75rem' }}
+                        style={{ padding: '0.35rem 0.85rem' }}
                         onClick={() => setIsClockOpen(false)}
                       >
-                        Concluir
+                        Confirmar Horário
                       </button>
                     </div>
                   </div>
