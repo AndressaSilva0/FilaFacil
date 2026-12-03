@@ -294,6 +294,43 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
         />
       </div>
 
+      {/* Resumo Analítico Automático (espelho da análise executiva do PDF) */}
+      <div
+        style={{
+          marginTop: '1.5rem',
+          backgroundColor: '#f8fafc',
+          border: '1px solid #cbd5e1',
+          borderLeft: `4px solid ${avgWait <= 20 || attended === 0 ? '#16a34a' : '#dc2626'}`,
+          borderRadius: '14px',
+          padding: '1.1rem 1.35rem',
+        }}
+      >
+        <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0f2d59', marginBottom: '0.45rem' }}>
+          Diagnóstico Automático do Período ({report?.periodLabel || period})
+        </div>
+        <div style={{ fontSize: '0.84rem', color: '#334155', lineHeight: 1.55 }}>
+          {attended === 0 && (report?.absent ?? 0) === 0 ? (
+            <>Nenhum atendimento finalizado ou ausência registrada neste recorte ({report?.waiting ?? 0} paciente(s) na fila).</>
+          ) : (
+            <>
+              Foram finalizados <strong>{attended} atendimento(s)</strong> (duração média de{' '}
+              <strong>{report?.averageConsultationMinutes ?? 0} min</strong>), com taxa de comparecimento de{' '}
+              <strong>{attendanceRate}%</strong> e espera média de <strong>{avgWait} min</strong> —{' '}
+              <strong style={{ color: avgWait <= 20 ? '#15803d' : '#b91c1c' }}>
+                {avgWait <= 20 ? 'dentro da meta do SUS (<= 20 min)' : `acima da meta do SUS (+${avgWait - 20} min)`}
+              </strong>
+              .
+              {report?.bySpecialty?.[0] && (
+                <>
+                  {' '}Especialidade mais procurada: <strong>{report.bySpecialty[0].specialty}</strong> (
+                  {report.bySpecialty[0].count} atendimento(s) / {report.bySpecialty[0].percentage}%).
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
       {/* Grid de Seções de Análise */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem', marginTop: '1.5rem' }}>
         {/* Distribuição por Especialidade */}

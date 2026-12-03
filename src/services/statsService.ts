@@ -114,7 +114,9 @@ class StatsService {
     format: 'pdf' | 'csv',
     params: ReportFilterQuery = { period: 'today' }
   ): Promise<void> {
-    const dateStamp = new Date().toISOString().slice(0, 10);
+    const dateStamp = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+    }).format(new Date());
     await api.download(
       '/stats/export',
       `relatorio_filafacil_ubs_${dateStamp}.${format}`,
