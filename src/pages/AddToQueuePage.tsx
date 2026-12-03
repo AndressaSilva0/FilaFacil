@@ -34,25 +34,9 @@ type PriorityTypeModern = 'COMUM' | 'IDOSO_60' | 'IDOSO_80' | 'GESTANTE' | 'PCD'
 type SpecialtyKeyModern = 'CLINICO' | 'PEDIATRIA' | 'GINECOLOGIA' | 'ODONTOLOGIA';
 
 function getCurrentTimeHHMM(): string {
-  const parts = new Date()
-    .toLocaleTimeString('pt-BR', {
-      timeZone: 'America/Sao_Paulo',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })
-    .split(':');
-  const h = String(Number(parts[0] || 0) % 24).padStart(2, '0');
-  const m = String(Number(parts[1] || 0) % 60).padStart(2, '0');
-  return `${h}:${m}`;
-}
-
-function addMinutesHHMM(hhmm: string, deltaMinutes: number): string {
-  const [hStr, mStr] = hhmm.split(':');
-  const dayMinutes = 24 * 60;
-  const total = (((Number(hStr) || 0) * 60 + (Number(mStr) || 0) + deltaMinutes) % dayMinutes + dayMinutes) % dayMinutes;
-  const h = String(Math.floor(total / 60)).padStart(2, '0');
-  const m = String(total % 60).padStart(2, '0');
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
   return `${h}:${m}`;
 }
 
@@ -79,12 +63,6 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
   const [timeDraft, setTimeDraft] = useState(nowTimeHHMM);
   const [isClockOpen, setIsClockOpen] = useState(false);
   const clockWrapRef = useRef<HTMLDivElement>(null);
-  const quickTimeSlots = [
-    { label: 'Agora', value: nowTimeHHMM },
-    { label: addMinutesHHMM(nowTimeHHMM, 20), value: addMinutesHHMM(nowTimeHHMM, 20) },
-    { label: addMinutesHHMM(nowTimeHHMM, 40), value: addMinutesHHMM(nowTimeHHMM, 40) },
-    { label: addMinutesHHMM(nowTimeHHMM, 60), value: addMinutesHHMM(nowTimeHHMM, 60) },
-  ];
 
   const applySelectedTime = (hhmm: string) => {
     setSelectedTime(hhmm);
@@ -1003,22 +981,6 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                   </div>
                 );
               })()}
-
-              <div className="time-pills-row">
-                {quickTimeSlots.map((slot) => (
-                  <button
-                    key={slot.label}
-                    type="button"
-                    className={`time-pill-btn ${selectedTime === slot.value ? 'active' : ''}`}
-                    onClick={() => {
-                      applySelectedTime(slot.label === 'Agora' ? getCurrentTimeHHMM() : slot.value);
-                      setIsClockOpen(false);
-                    }}
-                  >
-                    {slot.label === 'Agora' ? `${slot.value} (Agora)` : slot.label}
-                  </button>
-                ))}
-              </div>
             </div>
           </div>
 
