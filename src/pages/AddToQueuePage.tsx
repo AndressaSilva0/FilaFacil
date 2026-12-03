@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   User,
   Fingerprint,
   Calendar as CalendarIcon,
+  Clock,
   CreditCard,
   CheckCircle2,
   Search,
@@ -32,6 +33,28 @@ interface AddToQueuePageProps {
 type PriorityTypeModern = 'COMUM' | 'IDOSO_60' | 'IDOSO_80' | 'GESTANTE' | 'PCD';
 type SpecialtyKeyModern = 'CLINICO' | 'PEDIATRIA' | 'GINECOLOGIA' | 'ODONTOLOGIA';
 
+function getCurrentTimeHHMM(): string {
+  const parts = new Date()
+    .toLocaleTimeString('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+    .split(':');
+  const h = String(Number(parts[0] || 0) % 24).padStart(2, '0');
+  const m = String(Number(parts[1] || 0) % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
+function addMinutesHHMM(hhmm: string, deltaMinutes: number): string {
+  const [hStr, mStr] = hhmm.split(':');
+  const total = ((Number(hStr) || 0) * 60 + (Number(mStr) || 0) + deltaMinutes) % (24 * 60);
+  const h = String(Math.floor(total / 60)).padStart(2, '0');
+  const m = String(total % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
 export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) => {
   const [name, setName] = useState('');
   const [cpf, setCpf] = useState('');
@@ -50,7 +73,15 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
   const [viewMonth, setViewMonth] = useState<number>(today.getMonth());
   const [viewYear, setViewYear] = useState<number>(today.getFullYear());
 
-  const [selectedTime, setSelectedTime] = useState('10:00 (Agora)');
+  const nowTimeHHMM = getCurrentTimeHHMM();
+  const [selectedTime, setSelectedTime] = useState(nowTimeHHMM);
+  const timeInputRef = useRef<HTMLInputElement>(null);
+  const quickTimeSlots = [
+    { label: 'Agora', value: nowTimeHHMM },
+    { label: addMinutesHHMM(nowTimeHHMM, 20), value: addMinutesHHMM(nowTimeHHMM, 20) },
+    { label: addMinutesHHMM(nowTimeHHMM, 40), value: addMinutesHHMM(nowTimeHHMM, 40) },
+    { label: addMinutesHHMM(nowTimeHHMM, 60), value: addMinutesHHMM(nowTimeHHMM, 60) },
+  ];
   const [availableRooms, setAvailableRooms] = useState<Array<{ id: string; name: string; label: string; assignedProfessional?: string }>>([]);
   const [selectedRoom, setSelectedRoom] = useState('');
   const [selectedRoomId, setSelectedRoomId] = useState('');
@@ -325,6 +356,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       setCns('');
       setPhone('');
       setPriority('COMUM');
+      setSelectedTime(getCurrentTimeHHMM());
       statsService.getDashboard()
         .then((s) => setQueueMetrics({ totalWaiting: s.totalWaiting || 0, averageWaitMinutes: s.averageWaitMinutes || 0 }))
         .catch(() => {});
@@ -828,18 +860,52 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
               </select>
             </div>
 
-            {/* Horários de Acolhimento */}
+            {/* Horários de Acolhimento (Relógio Livre + Atalhos) */}
             <div>
-              <span className="suggested-room-label">Horários de Acolhimento de Hoje</span>
+              <span className="suggested-room-label">Horário de Acolhimento (Relógio Livre)</span>
+              <div className="time-clock-row">
+                <div
+                  className="time-clock-input-wrap"
+                  onClick={() => {
+                    try {
+                      timeInputRef.current?.showPicker?.();
+                    } catch {
+                      timeInputRef.current?.focus();
+                    }
+                  }}
+                >
+                  <Clock size={16} color="#2563eb" />
+                  <input
+                    ref={timeInputRef}
+                    type="time"
+                    className="time-clock-input"
+                    value={selectedTime}
+                    onChange={(e) => {
+                      if (e.target.value) setSelectedTime(e.target.value);
+                    }}
+                    aria-label="Escolher horário livre no relógio"
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="time-now-btn"
+                  onClick={() => setSelectedTime(getCurrentTimeHHMM())}
+                  title="Definir para o horário atual de Brasília"
+                >
+                  Agora ({nowTimeHHMM})
+                </button>
+              </div>
               <div className="time-pills-row">
-                {['09:40', '10:00 (Agora)', '10:20', '10:40'].map((time) => (
+                {quickTimeSlots.map((slot) => (
                   <button
-                    key={time}
+                    key={slot.label}
                     type="button"
-                    className={`time-pill-btn ${selectedTime === time ? 'active' : ''}`}
-                    onClick={() => setSelectedTime(time)}
+                    className={`time-pill-btn ${selectedTime === slot.value ? 'active' : ''}`}
+                    onClick={() =>
+                      setSelectedTime(slot.label === 'Agora' ? getCurrentTimeHHMM() : slot.value)
+                    }
                   >
-                    {time}
+                    {slot.label === 'Agora' ? `${slot.value} (Agora)` : slot.label}
                   </button>
                 ))}
               </div>
@@ -887,6 +953,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                 <span className="label">Data &amp; Horário:</span>
                 <span className="value" style={{ fontWeight: 700, color: '#0f172a' }}>
                   {formattedSelectedDate} • {selectedTime}
+                  {selectedTime === nowTimeHHMM ? ' (Agora)' : ''}
                 </span>
               </div>
 
