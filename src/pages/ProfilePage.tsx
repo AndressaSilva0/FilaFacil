@@ -11,7 +11,6 @@ import {
   Upload,
   Trash2,
   Save,
-  CheckCircle2,
   BadgeCheck,
   ChevronDown,
   ArrowLeft,
@@ -22,6 +21,7 @@ import { authService } from '../services/authService';
 import { resolveAvatarUrl, compressImageFile, DEFAULT_AVATAR } from '../utils/avatar';
 import { UBS_UNITS, normalizeUnitName } from '../utils/units';
 import { formatCpfMask, formatPhoneMask } from '../utils/masks';
+import { useToast } from '../context/ToastContext';
 import '../styles/profile.css';
 
 export interface UserProfile {
@@ -65,7 +65,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -144,7 +144,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     e.preventDefault();
 
     if (newPassword && newPassword !== confirmPassword) {
-      alert('A confirmação da nova senha não confere.');
+      toast.warning('A confirmação da nova senha não confere.');
       return;
     }
 
@@ -189,45 +189,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         avatarUrl: updatedUser.avatarUrl || finalAvatar,
       });
 
-      setToastMsg('Perfil, foto e dados cadastrais salvos com sucesso!');
+      toast.success('Perfil, foto e dados cadastrais salvos com sucesso!');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setSelectedFile(null);
-
-      setTimeout(() => {
-        setToastMsg(null);
-      }, 3500);
     } catch (err: any) {
       setIsSaving(false);
-      alert(err.message || 'Erro ao atualizar dados do perfil.');
+      toast.error(err.message || 'Erro ao atualizar dados do perfil.');
     }
   };
 
   return (
     <div className="profile-page">
-      {/* Toast de Sucesso */}
-      {toastMsg && (
-        <div style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          backgroundColor: '#065f46',
-          color: '#ffffff',
-          padding: '1rem 1.5rem',
-          borderRadius: '12px',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.25)',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          fontWeight: 700,
-        }}>
-          <CheckCircle2 size={22} color="#34d399" />
-          {toastMsg}
-        </div>
-      )}
-
       {/* ================= HEADER ================= */}
       <header className="profile-header-row">
         <div>

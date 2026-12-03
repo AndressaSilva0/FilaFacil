@@ -9,7 +9,6 @@ import {
   Activity, 
   Stethoscope, 
   BarChart3, 
-  Sparkles,
   ChevronRight,
   Volume2,
   Lock,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react';
 import Logo from '../components/Logo';
 import { soundService } from '../services/soundService';
+import { useToast } from '../context/ToastContext';
 import '../styles/landing.css';
 
 interface LandingPageProps {
@@ -30,13 +30,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onOpenSystem,
   onOpenTvPanel,
 }) => {
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { showToast } = useToast();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  };
 
   const handleTestChimeAndVoice = () => {
     soundService.announceTicket({
@@ -55,32 +50,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div className="landing-container">
-      {/* Toast flutuante */}
-      {toastMessage && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '2rem',
-            right: '2rem',
-            backgroundColor: 'var(--color-blue-deep)',
-            color: '#ffffff',
-            padding: '0.85rem 1.25rem',
-            borderRadius: 'var(--radius-md)',
-            boxShadow: 'var(--shadow-xl)',
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.65rem',
-            fontSize: '0.9rem',
-            fontWeight: 500,
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-          }}
-        >
-          <Sparkles size={18} color="var(--color-green-health)" />
-          {toastMessage}
-        </div>
-      )}
-
       {/* ---------------- 1. HEADER / NAVBAR ---------------- */}
       <header className="landing-header">
         <div className="landing-header-inner">

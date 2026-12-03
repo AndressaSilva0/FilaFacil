@@ -24,6 +24,7 @@ import { ticketService } from '../services/ticketService';
 import { roomService } from '../services/roomService';
 import { socketService } from '../services/socketService';
 import type { Ticket, Room } from '../types';
+import { useToast } from '../context/ToastContext';
 import '../styles/queue.css';
 
 interface QueueListPageProps {
@@ -39,7 +40,7 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
   const [queueDate, setQueueDate] = useState('');
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [waitingQueue, setWaitingQueue] = useState<Ticket[]>([]);
@@ -95,11 +96,6 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
     };
   }, [loadTickets]);
 
-  const showToast = (msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3500);
-  };
-
   const handleCallPatient = async (ticket: Ticket, isRecall = false) => {
     try {
       const called = isRecall
@@ -120,40 +116,45 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
         priority: called.priorityLabel || called.priority,
       });
 
-      showToast(`${isRecall ? 'Rechamando' : 'Chamando'} ${called.code} (${called.patientName}) para ${called.room || 'atendimento'}!`);
+      const msg = `${isRecall ? 'Rechamando' : 'Chamando'} ${called.code} (${called.patientName}) para ${called.room || 'atendimento'}!`;
+      if (isRecall) {
+        toast.info(msg);
+      } else {
+        toast.success(msg);
+      }
       loadTickets();
     } catch (err: any) {
-      alert(err.message || 'Erro ao chamar paciente.');
+      toast.error(err.message || 'Erro ao chamar paciente.');
     }
   };
 
   const handleStartAttendance = async (ticket: Ticket) => {
     try {
       await ticketService.startAttendance(ticket.id);
-      showToast(`Atendimento de ${ticket.code} iniciado.`);
+      toast.info(`Atendimento de ${ticket.code} iniciado.`);
       loadTickets();
     } catch (err: any) {
-      alert(err.message || 'Erro ao iniciar atendimento.');
+      toast.error(err.message || 'Erro ao iniciar atendimento.');
     }
   };
 
   const handleFinishAttendance = async (ticket: Ticket) => {
     try {
       await ticketService.finishAttendance(ticket.id);
-      showToast(`Atendimento de ${ticket.code} finalizado.`);
+      toast.success(`Atendimento de ${ticket.code} finalizado.`);
       loadTickets();
     } catch (err: any) {
-      alert(err.message || 'Erro ao finalizar atendimento.');
+      toast.error(err.message || 'Erro ao finalizar atendimento.');
     }
   };
 
   const handleMarkAbsent = async (ticket: Ticket) => {
     try {
       await ticketService.markAbsent(ticket.id);
-      showToast(`Paciente ${ticket.code} marcado como ausente.`);
+      toast.orange(`Paciente ${ticket.code} marcado como ausente.`);
       loadTickets();
     } catch (err: any) {
-      alert(err.message || 'Erro ao marcar ausente.');
+      toast.error(err.message || 'Erro ao marcar ausente.');
     }
   };
 
@@ -166,9 +167,9 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
         date: queueDate || undefined,
         search: searchTerm.trim() || undefined,
       });
-      showToast('Download do relatório CSV iniciado!');
+      toast.info('Download do relatório CSV iniciado!');
     } catch (err: any) {
-      alert(err.message || 'Erro ao exportar lista de fila.');
+      toast.error(err.message || 'Erro ao exportar lista de fila.');
     }
   };
 
@@ -181,36 +182,13 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
     };
     soundService.announceCall(testData);
     callBroadcastService.emitCall(testData);
-    showToast('Sinal sonoro e voz de teste emitidos no painel!');
+    toast.info('Sinal sonoro e voz de teste emitidos no painel!');
   };
 
   const nextImmediate = waitingQueue[0] || null;
 
   return (
     <div className="queue-page">
-      {/* Toast de Notificação */}
-      {toastMsg && (
-        <div style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          backgroundColor: '#065f46',
-          color: '#ffffff',
-          padding: '0.9rem 1.4rem',
-          borderRadius: '12px',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          fontWeight: 700,
-          animation: 'fadeIn 0.2s ease-out'
-        }}>
-          <Volume2 size={20} />
-          {toastMsg}
-        </div>
-      )}
-
       {/* ================= HEADER ================= */}
       <header className="queue-header-row">
         <div>

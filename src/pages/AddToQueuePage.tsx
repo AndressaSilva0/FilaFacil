@@ -22,6 +22,7 @@ import { ticketService, type ThermalReceiptData } from '../services/ticketServic
 import { patientService, type SearchPatientResult } from '../services/patientService';
 import { roomService } from '../services/roomService';
 import { statsService } from '../services/statsService';
+import { useToast } from '../context/ToastContext';
 import '../styles/add-queue.css';
 
 interface AddToQueuePageProps {
@@ -53,7 +54,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
   const [availableRooms, setAvailableRooms] = useState<Array<{ id: string; name: string; label: string; assignedProfessional?: string }>>([]);
   const [selectedRoom, setSelectedRoom] = useState('');
   const [selectedRoomId, setSelectedRoomId] = useState('');
-  const [successToast, setSuccessToast] = useState<string | null>(null);
+  const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [receiptModal, setReceiptModal] = useState<ThermalReceiptData | null>(null);
 
@@ -130,8 +131,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
           }
         }
         if (match.phone && !phone.trim()) setPhone(match.phone);
-        setSuccessToast(`Paciente localizado pelo CNS: ${match.name}`);
-        setTimeout(() => setSuccessToast(null), 3000);
+        toast.info(`Paciente localizado pelo CNS: ${match.name}`);
       }
     } catch {
       // Sem resultados ou offline: mantém os dados digitados
@@ -331,42 +331,19 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       if (result.receipt) {
         setReceiptModal(result.receipt);
       } else {
-        setSuccessToast(`Senha ${result.ticket.code} emitida com sucesso!`);
+        toast.success(`Senha ${result.ticket.code} emitida com sucesso!`);
         setTimeout(() => {
-          setSuccessToast(null);
           onNavigate('queue-list');
         }, 2200);
       }
     } catch (err: any) {
       setIsSubmitting(false);
-      alert(err.message || 'Erro ao emitir senha.');
+      toast.error(err.message || 'Erro ao emitir senha.');
     }
   };
 
   return (
     <div className="add-queue-page">
-      {/* Toast de Sucesso */}
-      {successToast && (
-        <div style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          backgroundColor: '#065f46',
-          color: '#ffffff',
-          padding: '1rem 1.5rem',
-          borderRadius: '12px',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          fontWeight: 700,
-        }}>
-          <CheckCircle2 size={22} />
-          {successToast}
-        </div>
-      )}
-
       {/* ================= HEADER ================= */}
       <header className="add-queue-header-row">
         <div>

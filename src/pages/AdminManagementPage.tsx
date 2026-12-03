@@ -7,7 +7,6 @@ import {
   Pencil,
   Trash2,
   X,
-  CheckCircle2,
   Stethoscope,
   Users,
   Link2,
@@ -20,6 +19,7 @@ import { adminService, type AdminProfessional } from '../services/adminService';
 import type { Room } from '../types';
 import { UBS_UNITS } from '../utils/units';
 import { formatCpfMask, formatPhoneMask } from '../utils/masks';
+import { useToast } from '../context/ToastContext';
 
 interface AdminManagementPageProps {
   userProfile: UserProfile;
@@ -68,7 +68,7 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
   const [rooms, setRooms] = useState<Room[]>([]);
   const [professionals, setProfessionals] = useState<AdminProfessional[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+  const { showToast, toast, confirmAction } = useToast();
 
   // Modal de Sala
   const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
@@ -92,11 +92,6 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
   const [profEmail, setProfEmail] = useState('');
   const [profPassword, setProfPassword] = useState('');
   const [isSavingProf, setIsSavingProf] = useState(false);
-
-  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3500);
-  };
 
   const loadData = useCallback(async () => {
     if (!isAdmin) return;
@@ -194,10 +189,16 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
   };
 
   const handleDeleteRoom = async (room: Room) => {
-    if (!window.confirm(`Deseja realmente excluir a sala "${room.name}"?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Excluir sala',
+      message: `Deseja realmente excluir a sala "${room.name}"?`,
+      confirmLabel: 'Excluir Sala',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await roomService.remove(room.id);
-      showToast(`Sala "${room.name}" removida.`);
+      toast.orange(`Sala "${room.name}" removida.`);
       await loadData();
     } catch (err: any) {
       showToast(err.message || 'Erro ao remover sala.', 'error');
@@ -268,10 +269,16 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
   };
 
   const handleDeleteProf = async (prof: AdminProfessional) => {
-    if (!window.confirm(`Deseja realmente remover "${prof.name}" da equipe?`)) return;
+    const confirmed = await confirmAction({
+      title: 'Remover profissional',
+      message: `Deseja realmente remover "${prof.name}" da equipe da UBS?`,
+      confirmLabel: 'Remover',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await adminService.deleteProfessional(prof.id);
-      showToast(`Profissional "${prof.name}" removido.`);
+      toast.orange(`Profissional "${prof.name}" removido.`);
       await loadData();
     } catch (err: any) {
       showToast(err.message || 'Erro ao remover profissional.', 'error');
@@ -280,28 +287,6 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {toast && (
-        <div
-          style={{
-            position: 'fixed',
-            top: '20px',
-            right: '20px',
-            backgroundColor: toast.type === 'error' ? '#991b1b' : '#065f46',
-            color: '#ffffff',
-            padding: '0.9rem 1.4rem',
-            borderRadius: '12px',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
-            zIndex: 99999,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.6rem',
-            fontWeight: 700,
-          }}
-        >
-          <CheckCircle2 size={18} />
-          {toast.msg}
-        </div>
-      )}
 
       {/* Cabeçalho Administrativo */}
       <div className="page-header-row">

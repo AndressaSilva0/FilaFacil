@@ -21,6 +21,7 @@ import Logo from '../components/Logo';
 import { authService } from '../services/authService';
 import { UBS_UNITS } from '../utils/units';
 import { formatCpfMask } from '../utils/masks';
+import { useToast } from '../context/ToastContext';
 import '../styles/auth.css';
 
 interface RegisterPageProps {
@@ -32,6 +33,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   onNavigateToLogin,
   onRegisterSuccess,
 }) => {
+  const { toast } = useToast();
   const [name, setName] = useState('');
   const [cpf, setCpf] = useState('');
   const [role, setRole] = useState('');
@@ -82,9 +84,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
       });
       setIsLoading(false);
       if (onRegisterSuccess) {
+        toast.success('Cadastro realizado com sucesso!');
         onRegisterSuccess();
       } else {
-        alert('Cadastro realizado com sucesso! Redirecionando para o login...');
+        toast.success('Cadastro realizado com sucesso! Redirecionando para o login...');
         if (onNavigateToLogin) onNavigateToLogin();
       }
     } catch (err: any) {

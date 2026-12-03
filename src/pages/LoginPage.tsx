@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import Logo from '../components/Logo';
 import { authService } from '../services/authService';
+import { useToast } from '../context/ToastContext';
 import '../styles/auth.css';
 
 interface LoginPageProps {
@@ -27,6 +28,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onLoginSuccess,
   onBackToHome,
 }) => {
+  const { toast } = useToast();
   const [cpf, setCpf] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -70,7 +72,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       if (onLoginSuccess) {
         onLoginSuccess();
       } else {
-        alert('Login efetuado com sucesso no FilaFácil UBS!');
+        toast.success('Login efetuado com sucesso no FilaFácil UBS!');
       }
     } catch (err: any) {
       setIsLoading(false);

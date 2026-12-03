@@ -22,6 +22,7 @@ import { ticketService } from '../services/ticketService';
 import { statsService } from '../services/statsService';
 import { socketService } from '../services/socketService';
 import type { Ticket, QueueStats } from '../types';
+import { useToast } from '../context/ToastContext';
 import '../styles/dashboard.css';
 
 interface DashboardPageProps {
@@ -32,7 +33,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const [activeTab, setActiveTab] = useState<'all' | 'aguardando' | 'chamando'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [currentTimeFormatted, setCurrentTimeFormatted] = useState('');
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const { toast } = useToast();
 
   // Dados reais da API
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -115,11 +116,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         room: called.room || 'Consultório 01',
         priority: called.priorityLabel || called.priority,
       });
-      setToastMsg(`Chamando senha ${called.code} (${called.patientName})!`);
-      setTimeout(() => setToastMsg(null), 4000);
+      toast.success(`Chamando senha ${called.code} (${called.patientName})!`);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Erro ao chamar senha.');
+      const msg = err.message || 'Erro ao chamar senha.';
+      if (msg.toLowerCase().includes('aguardando') || msg.toLowerCase().includes('fila')) {
+        toast.warning(msg);
+      } else {
+        toast.error(msg);
+      }
     }
   };
 
@@ -127,7 +132,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     try {
       const called = await ticketService.callNext();
       if (!called) {
-        alert('Não há mais pacientes aguardando na fila.');
+        toast.warning('Não há pacientes aguardando na fila no momento.');
         return;
       }
       setLastCalled(called);
@@ -143,11 +148,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         room: called.room || 'Consultório 01',
         priority: called.priorityLabel || called.priority,
       });
-      setToastMsg(`Próximo chamado: ${called.code} (${called.patientName})!`);
-      setTimeout(() => setToastMsg(null), 4000);
+      toast.success(`Próximo chamado: ${called.code} (${called.patientName})!`);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Erro ao chamar próximo.');
+      const msg = err.message || 'Erro ao chamar próximo.';
+      if (msg.toLowerCase().includes('aguardando') || msg.toLowerCase().includes('fila')) {
+        toast.warning(msg);
+      } else {
+        toast.error(msg);
+      }
     }
   };
 
@@ -161,10 +170,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         room: recalled.room || 'Consultório 01',
         priority: recalled.priorityLabel || recalled.priority,
       });
-      setToastMsg(`Rechamando senha ${recalled.code}!`);
-      setTimeout(() => setToastMsg(null), 4000);
+      toast.info(`Rechamando senha ${recalled.code}!`);
     } catch (err: any) {
-      alert(err.message || 'Erro ao rechamar.');
+      toast.error(err.message || 'Erro ao rechamar.');
     }
   };
 
@@ -172,12 +180,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     if (!lastCalled) return;
     try {
       await ticketService.markAbsent(lastCalled.id);
-      setToastMsg(`Paciente ${lastCalled.code} marcado como ausente.`);
-      setTimeout(() => setToastMsg(null), 3000);
+      toast.orange(`Paciente ${lastCalled.code} marcado como ausente.`);
       setLastCalled(null);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Erro ao marcar ausente.');
+      toast.error(err.message || 'Erro ao marcar ausente.');
     }
   };
 
@@ -201,29 +208,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
   return (
     <div className="dashboard-page">
-      {/* Toast de Notificação */}
-      {toastMsg && (
-        <div style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          backgroundColor: '#065f46',
-          color: '#ffffff',
-          padding: '0.9rem 1.4rem',
-          borderRadius: '12px',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          fontWeight: 700,
-          animation: 'fadeIn 0.2s ease-out'
-        }}>
-          <Volume2 size={20} />
-          {toastMsg}
-        </div>
-      )}
-
       {/* ================= HEADER DO DASHBOARD ================= */}
       <header className="dashboard-header-top">
         <div className="dashboard-header-left">

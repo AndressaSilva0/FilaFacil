@@ -19,12 +19,14 @@ import type { InternalScreen } from '../components/AppLayout';
 import { statsService, type AnalyticalReportResponse } from '../services/statsService';
 import { roomService } from '../services/roomService';
 import type { Room } from '../types';
+import { useToast } from '../context/ToastContext';
 
 interface StatisticsPageProps {
   onNavigate: (screen: InternalScreen) => void;
 }
 
 export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
+  const { toast } = useToast();
   const [period, setPeriod] = useState<'today' | 'week' | 'month' | 'custom'>('today');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -70,8 +72,9 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
     setExportingFormat(format);
     try {
       await statsService.exportReport(format, buildFilterParams());
+      toast.success(`Relatório ${format.toUpperCase()} gerado com sucesso!`);
     } catch (err: any) {
-      alert(err.message || `Erro ao gerar relatório em ${format.toUpperCase()}.`);
+      toast.error(err.message || `Erro ao gerar relatório em ${format.toUpperCase()}.`);
     } finally {
       setExportingFormat(null);
     }

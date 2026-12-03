@@ -23,6 +23,7 @@ import type { InternalScreen } from '../components/AppLayout';
 import { historyService, type HistoryItem, type HistoryDetailsResponse } from '../services/historyService';
 import { roomService } from '../services/roomService';
 import type { Room } from '../types';
+import { useToast } from '../context/ToastContext';
 import '../styles/history.css';
 
 interface HistoryPageProps {
@@ -30,6 +31,7 @@ interface HistoryPageProps {
 }
 
 export const HistoryPage: React.FC<HistoryPageProps> = () => {
+  const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusTab, setStatusTab] = useState<'ALL' | 'Atendido' | 'Ausente'>('ALL');
   const [specialtyFilter, setSpecialtyFilter] = useState('ALL');
@@ -849,7 +851,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
                 type="button"
                 className="btn-modal-print"
                 onClick={() => {
-                  alert(`Imprimindo prontuário de auditoria do paciente ${selectedRecord.patientName}...`);
+                  toast.info(`Preparando impressão de auditoria de ${selectedRecord.patientName}...`);
+                  window.print();
                 }}
               >
                 <Printer size={15} />
