@@ -49,7 +49,8 @@ function getCurrentTimeHHMM(): string {
 
 function addMinutesHHMM(hhmm: string, deltaMinutes: number): string {
   const [hStr, mStr] = hhmm.split(':');
-  const total = ((Number(hStr) || 0) * 60 + (Number(mStr) || 0) + deltaMinutes) % (24 * 60);
+  const dayMinutes = 24 * 60;
+  const total = (((Number(hStr) || 0) * 60 + (Number(mStr) || 0) + deltaMinutes) % dayMinutes + dayMinutes) % dayMinutes;
   const h = String(Math.floor(total / 60)).padStart(2, '0');
   const m = String(total % 60).padStart(2, '0');
   return `${h}:${m}`;
@@ -75,13 +76,47 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
 
   const nowTimeHHMM = getCurrentTimeHHMM();
   const [selectedTime, setSelectedTime] = useState(nowTimeHHMM);
-  const timeInputRef = useRef<HTMLInputElement>(null);
+  const [timeDraft, setTimeDraft] = useState(nowTimeHHMM);
+  const [isClockOpen, setIsClockOpen] = useState(false);
+  const clockWrapRef = useRef<HTMLDivElement>(null);
   const quickTimeSlots = [
     { label: 'Agora', value: nowTimeHHMM },
     { label: addMinutesHHMM(nowTimeHHMM, 20), value: addMinutesHHMM(nowTimeHHMM, 20) },
     { label: addMinutesHHMM(nowTimeHHMM, 40), value: addMinutesHHMM(nowTimeHHMM, 40) },
     { label: addMinutesHHMM(nowTimeHHMM, 60), value: addMinutesHHMM(nowTimeHHMM, 60) },
   ];
+
+  const applySelectedTime = (hhmm: string) => {
+    setSelectedTime(hhmm);
+    setTimeDraft(hhmm);
+  };
+
+  const handleTimeDraftChange = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, 4);
+    if (digits.length <= 2) {
+      setTimeDraft(digits);
+      return;
+    }
+    const formatted = `${digits.slice(0, 2)}:${digits.slice(2)}`;
+    setTimeDraft(formatted);
+    if (digits.length === 4) {
+      const h = Math.min(23, Math.max(0, Number(digits.slice(0, 2))));
+      const m = Math.min(59, Math.max(0, Number(digits.slice(2, 4))));
+      const clamped = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      setSelectedTime(clamped);
+      setTimeDraft(clamped);
+    }
+  };
+
+  useEffect(() => {
+    const onOutside = (ev: MouseEvent) => {
+      if (clockWrapRef.current && !clockWrapRef.current.contains(ev.target as Node)) {
+        setIsClockOpen(false);
+      }
+    };
+    if (isClockOpen) document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [isClockOpen]);
   const [availableRooms, setAvailableRooms] = useState<Array<{ id: string; name: string; label: string; assignedProfessional?: string }>>([]);
   const [selectedRoom, setSelectedRoom] = useState('');
   const [selectedRoomId, setSelectedRoomId] = useState('');
@@ -356,7 +391,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       setCns('');
       setPhone('');
       setPriority('COMUM');
-      setSelectedTime(getCurrentTimeHHMM());
+      applySelectedTime(getCurrentTimeHHMM());
       statsService.getDashboard()
         .then((s) => setQueueMetrics({ totalWaiting: s.totalWaiting || 0, averageWaitMinutes: s.averageWaitMinutes || 0 }))
         .catch(() => {});
@@ -860,50 +895,135 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
               </select>
             </div>
 
-            {/* Horários de Acolhimento (Relógio Livre + Atalhos) */}
-            <div>
-              <span className="suggested-room-label">Horário de Acolhimento (Relógio Livre)</span>
+            {/* Horários de Acolhimento (Relógio Livre 24h Brasileiro + Atalhos) */}
+            <div ref={clockWrapRef}>
+              <span className="suggested-room-label">Horário de Acolhimento (Relógio 24h)</span>
               <div className="time-clock-row">
-                <div
-                  className="time-clock-input-wrap"
-                  onClick={() => {
-                    try {
-                      timeInputRef.current?.showPicker?.();
-                    } catch {
-                      timeInputRef.current?.focus();
-                    }
-                  }}
-                >
-                  <Clock size={16} color="#2563eb" />
+                <div className="time-clock-input-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setIsClockOpen((prev) => !prev)}
+                    title="Abrir relógio 24h"
+                    style={{ display: 'flex', alignItems: 'center', color: '#2563eb' }}
+                  >
+                    <Clock size={16} />
+                  </button>
                   <input
-                    ref={timeInputRef}
-                    type="time"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={5}
                     className="time-clock-input"
-                    value={selectedTime}
-                    onChange={(e) => {
-                      if (e.target.value) setSelectedTime(e.target.value);
-                    }}
-                    aria-label="Escolher horário livre no relógio"
+                    placeholder="HH:MM"
+                    value={timeDraft}
+                    onChange={(e) => handleTimeDraftChange(e.target.value)}
+                    onFocus={() => setIsClockOpen(true)}
+                    onBlur={() => setTimeDraft(selectedTime)}
+                    aria-label="Escolher horário no formato brasileiro 24 horas"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setIsClockOpen((prev) => !prev)}
+                    style={{ fontSize: '0.7rem', fontWeight: 800, color: '#2563eb', whiteSpace: 'nowrap' }}
+                  >
+                    {isClockOpen ? 'Fechar' : 'Relógio'}
+                  </button>
                 </div>
                 <button
                   type="button"
                   className="time-now-btn"
-                  onClick={() => setSelectedTime(getCurrentTimeHHMM())}
+                  onClick={() => {
+                    applySelectedTime(getCurrentTimeHHMM());
+                    setIsClockOpen(false);
+                  }}
                   title="Definir para o horário atual de Brasília"
                 >
                   Agora ({nowTimeHHMM})
                 </button>
               </div>
+
+              {isClockOpen && (() => {
+                const [curH, curM] = selectedTime.split(':');
+                const minutePresets = ['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
+                return (
+                  <div className="clock-popover-card">
+                    <div className="clock-popover-header">
+                      <span>Selecione a Hora e Minuto (24h BR)</span>
+                      <span style={{ color: '#1d4ed8' }}>{selectedTime}</span>
+                    </div>
+                    <div className="clock-columns">
+                      <div>
+                        <div className="clock-col-title">Hora (00h–23h)</div>
+                        <div className="clock-hours-grid">
+                          {Array.from({ length: 24 }, (_, idx) => String(idx).padStart(2, '0')).map((h) => (
+                            <button
+                              key={h}
+                              type="button"
+                              className={`clock-unit-btn ${curH === h ? 'active' : ''}`}
+                              onClick={() => applySelectedTime(`${h}:${curM || '00'}`)}
+                            >
+                              {h}h
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="clock-col-title">Minuto</div>
+                        <div className="clock-mins-grid">
+                          {minutePresets.map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              className={`clock-unit-btn ${curM === m ? 'active' : ''}`}
+                              onClick={() => applySelectedTime(`${curH || '08'}:${m}`)}
+                            >
+                              :{m}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="clock-fine-row">
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        <button
+                          type="button"
+                          className="clock-unit-btn"
+                          style={{ padding: '0.3rem 0.55rem' }}
+                          onClick={() => applySelectedTime(addMinutesHHMM(selectedTime, -1))}
+                        >
+                          -1 min
+                        </button>
+                        <button
+                          type="button"
+                          className="clock-unit-btn"
+                          style={{ padding: '0.3rem 0.55rem' }}
+                          onClick={() => applySelectedTime(addMinutesHHMM(selectedTime, 1))}
+                        >
+                          +1 min
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        className="time-now-btn"
+                        style={{ padding: '0.35rem 0.75rem' }}
+                        onClick={() => setIsClockOpen(false)}
+                      >
+                        Concluir
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+
               <div className="time-pills-row">
                 {quickTimeSlots.map((slot) => (
                   <button
                     key={slot.label}
                     type="button"
                     className={`time-pill-btn ${selectedTime === slot.value ? 'active' : ''}`}
-                    onClick={() =>
-                      setSelectedTime(slot.label === 'Agora' ? getCurrentTimeHHMM() : slot.value)
-                    }
+                    onClick={() => {
+                      applySelectedTime(slot.label === 'Agora' ? getCurrentTimeHHMM() : slot.value);
+                      setIsClockOpen(false);
+                    }}
                   >
                     {slot.label === 'Agora' ? `${slot.value} (Agora)` : slot.label}
                   </button>
