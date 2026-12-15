@@ -44,3 +44,46 @@ export function formatQueueStatus(status?: string | null): string {
   return QUEUE_STATUS_LABELS[key] || status.replace(/_/g, ' ');
 }
 
+const STATUS_SORT_ORDER: Record<string, number> = {
+  AGUARDANDO: 0,
+  CHAMANDO: 1,
+  EM_ATENDIMENTO: 2,
+  TRIAGEM: 3,
+  FINALIZADO: 4,
+  AUSENTE: 5,
+  CANCELADO: 6,
+};
+
+function getPriorityWeight(priority?: string, priorityWeight?: number, priorityLabel?: string): number {
+  if (typeof priorityWeight === 'number' && !isNaN(priorityWeight)) return priorityWeight;
+  const p = (priority || '').toUpperCase();
+  const l = (priorityLabel || '').toUpperCase();
+  if (p.includes('URG')) return 4;
+  if (l.includes('80')) return 3;
+  if (p.includes('PREF')) return 2;
+  return 1;
+}
+
+/** Ordena tickets: AGUARDANDO primeiro por prioridade legal decrescente (4>3>2>1) e chegada (FIFO). */
+export function sortTicketsByLegalPriority<
+  T extends {
+    status: string;
+    priority: string;
+    priorityWeight?: number;
+    priorityLabel?: string;
+    createdAt: string;
+  },
+>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    const statusDiff = (STATUS_SORT_ORDER[a.status] ?? 9) - (STATUS_SORT_ORDER[b.status] ?? 9);
+    if (statusDiff !== 0) return statusDiff;
+
+    const weightDiff =
+      getPriorityWeight(b.priority, b.priorityWeight, b.priorityLabel) -
+      getPriorityWeight(a.priority, a.priorityWeight, a.priorityLabel);
+    if (weightDiff !== 0) return weightDiff;
+
+    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+  });
+}
+

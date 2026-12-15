@@ -161,6 +161,7 @@ class TicketService {
       phone: t.phone || t.patient?.phone,
       age: computedAge,
       priority: t.priority as PriorityLevel,
+      priorityWeight: typeof t.priorityWeight === 'number' ? t.priorityWeight : undefined,
       priorityLabel: t.priorityLabel,
       service: t.service as ServiceType,
       serviceLabel: t.serviceLabel,

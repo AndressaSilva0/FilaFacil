@@ -23,7 +23,7 @@ import { statsService } from '../services/statsService';
 import { socketService } from '../services/socketService';
 import type { Ticket, QueueStats } from '../types';
 import { useToast } from '../context/ToastContext';
-import { formatElapsedFrom } from '../utils/formatters';
+import { formatElapsedFrom, sortTicketsByLegalPriority } from '../utils/formatters';
 import '../styles/dashboard.css';
 
 interface DashboardPageProps {
@@ -53,17 +53,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     try {
       const [statsData, ticketsData, waitingData] = await Promise.all([
         statsService.getDashboard().catch(() => null),
-        ticketService.getTickets({ limit: 50 }).catch(() => null),
+        ticketService.getTickets({ status: 'ACTIVE', limit: 100 }).catch(() => null),
         ticketService.getWaitingQueue().catch(() => []),
       ]);
 
       if (statsData) setStats(statsData);
       if (ticketsData && ticketsData.tickets) {
-        setTickets(ticketsData.tickets);
-        const called = ticketsData.tickets.find((t) => t.status === 'CHAMANDO' || t.status === 'EM_ATENDIMENTO');
-        if (called) setLastCalled(called);
+        const sortedActive = sortTicketsByLegalPriority(ticketsData.tickets);
+        setTickets(sortedActive);
+        const called = sortedActive.find((t) => t.status === 'CHAMANDO' || t.status === 'EM_ATENDIMENTO');
+        setLastCalled(called || null);
       }
-      if (waitingData) setWaitingQueue(waitingData);
+      if (waitingData) setWaitingQueue(sortTicketsByLegalPriority(waitingData));
     } catch (err) {
       console.warn('Erro ao carregar dados do dashboard:', err);
     }
@@ -514,6 +515,31 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               <Volume2 size={18} />
               Chamar Próximo (Voz &amp; TV)
             </button>
+
+            {lastCalled && nextWaiting && (
+              <div
+                style={{
+                  marginTop: '0.6rem',
+                  padding: '0.55rem 0.75rem',
+                  borderRadius: '10px',
+                  backgroundColor: nextWaiting.priority !== 'NORMAL' ? '#eff6ff' : '#f8fafc',
+                  border: `1px solid ${nextWaiting.priority !== 'NORMAL' ? '#93c5fd' : '#e2e8f0'}`,
+                  fontSize: '0.78rem',
+                  color: '#0f2d59',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                }}
+              >
+                <span style={{ fontWeight: 700 }}>
+                  Próximo: <strong>{nextWaiting.code}</strong> ({nextWaiting.patientName})
+                </span>
+                <span style={{ fontSize: '0.7rem', fontWeight: 800, color: nextWaiting.priority === 'URGENTE' ? '#dc2626' : '#1d4ed8' }}>
+                  {nextWaiting.priorityLabel || nextWaiting.priority}
+                </span>
+              </div>
+            )}
 
             {lastCalled && (
               <div className="next-card-sub-actions">

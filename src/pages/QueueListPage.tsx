@@ -26,7 +26,7 @@ import { roomService } from '../services/roomService';
 import { socketService } from '../services/socketService';
 import type { Ticket, Room } from '../types';
 import { useToast } from '../context/ToastContext';
-import { formatElapsedFrom, formatQueueStatus } from '../utils/formatters';
+import { formatElapsedFrom, formatQueueStatus, sortTicketsByLegalPriority } from '../utils/formatters';
 import '../styles/queue.css';
 
 interface QueueListPageProps {
@@ -69,10 +69,10 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
         ticketService.getWaitingQueue(),
       ]);
 
-      setTickets(ticketsData.tickets);
+      setTickets(sortTicketsByLegalPriority(ticketsData.tickets));
       setTotalCount(ticketsData.total);
       setTotalPages(Math.max(1, ticketsData.totalPages));
-      setWaitingQueue(waitingData);
+      setWaitingQueue(sortTicketsByLegalPriority(waitingData));
     } catch (err) {
       console.warn('Erro ao carregar fila:', err);
     } finally {
@@ -89,11 +89,13 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
 
     const unsubCalled = socketService.onTicketCalled(() => loadTickets());
     const unsubStatus = socketService.onStatusUpdated(() => loadTickets());
+    const unsubMetrics = socketService.onMetricsUpdated(() => loadTickets());
     const unsubQueue = socketService.onQueueUpdated(() => loadTickets());
 
     return () => {
       unsubCalled();
       unsubStatus();
+      unsubMetrics();
       unsubQueue();
     };
   }, [loadTickets]);

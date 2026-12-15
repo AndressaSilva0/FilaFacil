@@ -42,6 +42,7 @@ export interface Ticket {
   phone?: string;
   age?: number;
   priority: PriorityLevel;
+  priorityWeight?: number;
   priorityLabel?: string;
   service: ServiceType;
   serviceLabel?: string; // Ex: "Clínico Geral", "Pediatria"
