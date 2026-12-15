@@ -47,6 +47,10 @@ export interface Ticket {
   serviceLabel?: string; // Ex: "Clínico Geral", "Pediatria"
   status: AttendanceStatus;
   createdAt: string;
+  scheduledAt?: string;
+  isScheduled?: boolean;
+  toleranceMinutes?: number;
+  arrivalConfirmedAt?: string;
   calledAt?: string;
   attendedAt?: string;
   finishedAt?: string;

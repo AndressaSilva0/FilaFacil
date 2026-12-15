@@ -62,6 +62,8 @@ class TicketService {
     room?: string;
     selectedDate?: string;
     selectedTime?: string;
+    isScheduled?: boolean;
+    toleranceMinutes?: number;
   }): Promise<CreateTicketResponse> {
     const response = await api.post<{ message: string; ticket: any; receipt?: ThermalReceiptData }>('/tickets', data);
     return {
@@ -120,6 +122,11 @@ class TicketService {
     return this.mapTicket(response.ticket);
   }
 
+  public async confirmArrival(ticketId: string): Promise<Ticket> {
+    const response = await api.post<{ message: string; ticket: any }>(`/tickets/${ticketId}/confirm-arrival`);
+    return this.mapTicket(response.ticket);
+  }
+
   public async exportQueue(format: 'csv' | 'xlsx' = 'csv', filters?: TicketFilters): Promise<void> {
     await api.download('/tickets/export', `fila_atendimento_${new Date().toISOString().slice(0, 10)}.${format}`, {
       format,
@@ -159,6 +166,10 @@ class TicketService {
       serviceLabel: t.serviceLabel,
       status: t.status,
       createdAt: t.createdAt,
+      scheduledAt: t.scheduledAt || undefined,
+      isScheduled: Boolean(t.isScheduled),
+      toleranceMinutes: typeof t.toleranceMinutes === 'number' ? t.toleranceMinutes : undefined,
+      arrivalConfirmedAt: t.arrivalConfirmedAt || undefined,
       calledAt: t.calledAt || undefined,
       attendedAt: t.attendedAt || undefined,
       finishedAt: t.finishedAt || undefined,

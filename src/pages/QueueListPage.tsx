@@ -15,6 +15,7 @@ import {
   Smile,
   Download,
   UserX,
+  UserCheck,
   Play,
 } from 'lucide-react';
 import type { InternalScreen } from '../components/AppLayout';
@@ -25,6 +26,7 @@ import { roomService } from '../services/roomService';
 import { socketService } from '../services/socketService';
 import type { Ticket, Room } from '../types';
 import { useToast } from '../context/ToastContext';
+import { formatElapsedFrom, formatQueueStatus } from '../utils/formatters';
 import '../styles/queue.css';
 
 interface QueueListPageProps {
@@ -155,6 +157,16 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
       loadTickets();
     } catch (err: any) {
       toast.error(err.message || 'Erro ao marcar ausente.');
+    }
+  };
+
+  const handleConfirmArrival = async (ticket: Ticket) => {
+    try {
+      await ticketService.confirmArrival(ticket.id);
+      toast.success(`Presença confirmada para ${ticket.code} (${ticket.patientName})!`);
+      loadTickets();
+    } catch (err: any) {
+      toast.error(err.message || 'Erro ao confirmar presença.');
     }
   };
 
@@ -465,9 +477,16 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
                           {new Date(item.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                         <span className="arrival-waiting-tag green">
-                          {Math.max(1, Math.round((Date.now() - new Date(item.createdAt).getTime()) / 60000))} min
+                          {formatElapsedFrom(item.createdAt)}
                         </span>
                       </div>
+                      {item.isScheduled && item.scheduledAt && (
+                        <div style={{ fontSize: '0.7rem', marginTop: '0.2rem', fontWeight: 700, color: item.arrivalConfirmedAt ? '#16a34a' : '#d97706' }}>
+                          {item.arrivalConfirmedAt
+                            ? `✓ Confirmado (${new Date(item.scheduledAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`
+                            : `Agend. ${new Date(item.scheduledAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} (tol. ${item.toleranceMinutes ?? 15}min)`}
+                        </div>
+                      )}
                     </td>
 
                     <td>
@@ -480,20 +499,32 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
                     <td>
                       <span className={`status-pill-badge ${item.status === 'AGUARDANDO' ? 'aguardando' : item.status === 'CHAMANDO' || item.status === 'EM_ATENDIMENTO' ? 'atendimento' : item.status === 'FINALIZADO' ? 'atendido' : 'ausente'}`}>
                         <span style={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: 'currentColor' }}></span>
-                        {item.status}
+                        {formatQueueStatus(item.status)}
                       </span>
                     </td>
 
                     <td style={{ textAlign: 'right' }}>
                       <div style={{ display: 'inline-flex', gap: '0.4rem', justifyContent: 'flex-end' }}>
                         {item.status === 'AGUARDANDO' && (
-                          <button
-                            className="table-action-btn-circle green"
-                            title="Chamar paciente"
-                            onClick={() => handleCallPatient(item)}
-                          >
-                            <Volume2 size={15} />
-                          </button>
+                          <>
+                            {item.isScheduled && !item.arrivalConfirmedAt && (
+                              <button
+                                className="table-action-btn-circle"
+                                title="Confirmar presença na recepção"
+                                onClick={() => handleConfirmArrival(item)}
+                                style={{ borderColor: '#22c55e', color: '#16a34a', backgroundColor: '#f0fdf4' }}
+                              >
+                                <UserCheck size={14} />
+                              </button>
+                            )}
+                            <button
+                              className="table-action-btn-circle green"
+                              title="Chamar paciente"
+                              onClick={() => handleCallPatient(item)}
+                            >
+                              <Volume2 size={15} />
+                            </button>
+                          </>
                         )}
 
                         {item.status === 'CHAMANDO' && (

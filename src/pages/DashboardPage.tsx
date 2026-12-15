@@ -23,6 +23,7 @@ import { statsService } from '../services/statsService';
 import { socketService } from '../services/socketService';
 import type { Ticket, QueueStats } from '../types';
 import { useToast } from '../context/ToastContext';
+import { formatElapsedFrom } from '../utils/formatters';
 import '../styles/dashboard.css';
 
 interface DashboardPageProps {
@@ -427,7 +428,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                         <div className="arrival-col">
                           <span>{new Date(item.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
                           <span className="arrival-waiting-time">
-                            ({Math.max(1, Math.round((Date.now() - new Date(item.createdAt).getTime()) / 60000))}m)
+                            ({formatElapsedFrom(item.createdAt)})
                           </span>
                         </div>
                       </td>
@@ -485,7 +486,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 <span className="next-card-waiting-time">
                   <Clock size={13} />
                   {(lastCalled || nextWaiting)
-                    ? `Aguardando há ${Math.max(1, Math.round((Date.now() - new Date((lastCalled || nextWaiting)!.createdAt).getTime()) / 60000))} min`
+                    ? `Aguardando há ${formatElapsedFrom((lastCalled || nextWaiting)!.createdAt)}`
                     : 'Fila vazia'}
                 </span>
               </div>

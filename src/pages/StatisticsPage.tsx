@@ -20,6 +20,7 @@ import { statsService, type AnalyticalReportResponse } from '../services/statsSe
 import { roomService } from '../services/roomService';
 import type { Room } from '../types';
 import { useToast } from '../context/ToastContext';
+import { formatDuration } from '../utils/formatters';
 
 interface StatisticsPageProps {
   onNavigate: (screen: InternalScreen) => void;
@@ -314,10 +315,10 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
           ) : (
             <>
               Foram finalizados <strong>{attended} atendimento(s)</strong> (duração média de{' '}
-              <strong>{report?.averageConsultationMinutes ?? 0} min</strong>), com taxa de comparecimento de{' '}
-              <strong>{attendanceRate}%</strong> e espera média de <strong>{avgWait} min</strong> —{' '}
+              <strong>{formatDuration(report?.averageConsultationMinutes ?? 0)}</strong>), com taxa de comparecimento de{' '}
+              <strong>{attendanceRate}%</strong> e espera média de <strong>{formatDuration(avgWait)}</strong> —{' '}
               <strong style={{ color: avgWait <= 20 ? '#15803d' : '#b91c1c' }}>
-                {avgWait <= 20 ? 'dentro da meta do SUS (<= 20 min)' : `acima da meta do SUS (+${avgWait - 20} min)`}
+                {avgWait <= 20 ? 'dentro da meta do SUS (<= 20 min)' : `acima da meta do SUS (+${formatDuration(avgWait - 20)})`}
               </strong>
               .
               {report?.bySpecialty?.[0] && (
@@ -478,7 +479,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
                     </td>
                     <td style={{ fontSize: '0.82rem', color: '#475569' }}>{item.dateFormatted}</td>
                     <td style={{ fontWeight: 600 }}>
-                      {item.waitTimeMinutes !== null ? `${item.waitTimeMinutes} min` : '—'}
+                      {item.waitTimeMinutes !== null ? formatDuration(item.waitTimeMinutes) : '—'}
                     </td>
                     <td>
                       <span

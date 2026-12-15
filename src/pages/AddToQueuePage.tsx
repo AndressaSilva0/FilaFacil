@@ -24,6 +24,7 @@ import { patientService, type SearchPatientResult } from '../services/patientSer
 import { roomService } from '../services/roomService';
 import { statsService } from '../services/statsService';
 import { useToast } from '../context/ToastContext';
+import { formatDuration } from '../utils/formatters';
 import '../styles/add-queue.css';
 
 interface AddToQueuePageProps {
@@ -62,11 +63,18 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
   const [selectedTime, setSelectedTime] = useState(nowTimeHHMM);
   const [timeDraft, setTimeDraft] = useState(nowTimeHHMM);
   const [isClockOpen, setIsClockOpen] = useState(false);
+  const [isScheduledMode, setIsScheduledMode] = useState(false);
+  const [toleranceMinutes, setToleranceMinutes] = useState(15);
   const clockWrapRef = useRef<HTMLDivElement>(null);
 
-  const applySelectedTime = (hhmm: string) => {
+  const applySelectedTime = (hhmm: string, markScheduled?: boolean) => {
     setSelectedTime(hhmm);
     setTimeDraft(hhmm);
+    if (markScheduled !== undefined) {
+      setIsScheduledMode(markScheduled);
+    } else if (hhmm !== getCurrentTimeHHMM()) {
+      setIsScheduledMode(true);
+    }
   };
 
   const handleTimeDraftChange = (raw: string) => {
@@ -365,6 +373,8 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
         room: selectedRoom,
         selectedDate: formattedSelectedDate,
         selectedTime: selectedTime.replace(' (Agora)', ''),
+        isScheduled: isScheduledMode,
+        toleranceMinutes: isScheduledMode ? toleranceMinutes : undefined,
         notes,
       });
 
@@ -376,7 +386,8 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       setCns('');
       setPhone('');
       setPriority('COMUM');
-      applySelectedTime(getCurrentTimeHHMM());
+      setIsScheduledMode(false);
+      applySelectedTime(getCurrentTimeHHMM(), false);
       statsService.getDashboard()
         .then((s) => setQueueMetrics({ totalWaiting: s.totalWaiting || 0, averageWaitMinutes: s.averageWaitMinutes || 0 }))
         .catch(() => {});
@@ -424,7 +435,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
 
           <div className="metric-pill-item">
             <span className="label">Tempo Médio:</span>
-            <span>~{queueMetrics.averageWaitMinutes} min</span>
+            <span>~{formatDuration(queueMetrics.averageWaitMinutes)}</span>
           </div>
         </div>
       </header>
@@ -917,13 +928,68 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                   type="button"
                   className="time-now-btn"
                   onClick={() => {
-                    applySelectedTime(getCurrentTimeHHMM());
+                    applySelectedTime(getCurrentTimeHHMM(), false);
                     setIsClockOpen(false);
                   }}
-                  title="Definir para o horário atual de Brasília"
+                  title="Definir para o horário atual"
                 >
                   Agora ({nowTimeHHMM})
                 </button>
+              </div>
+
+              {/* Tipo de Chegada: Imediato na UBS vs Horário Marcado com ausência automática */}
+              <div style={{ marginTop: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.35rem', backgroundColor: '#f1f5f9', padding: '3px', borderRadius: '9px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setIsScheduledMode(false)}
+                    style={{
+                      padding: '0.38rem 0.4rem',
+                      borderRadius: '7px',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      backgroundColor: !isScheduledMode ? '#ffffff' : 'transparent',
+                      color: !isScheduledMode ? '#0f2d59' : '#64748b',
+                      boxShadow: !isScheduledMode ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
+                    }}
+                  >
+                    Já está na UBS
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsScheduledMode(true)}
+                    style={{
+                      padding: '0.38rem 0.4rem',
+                      borderRadius: '7px',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      backgroundColor: isScheduledMode ? '#ffffff' : 'transparent',
+                      color: isScheduledMode ? '#b45309' : '#64748b',
+                      boxShadow: isScheduledMode ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
+                    }}
+                  >
+                    Horário Marcado
+                  </button>
+                </div>
+
+                {isScheduledMode && (
+                  <div style={{ padding: '0.5rem 0.65rem', borderRadius: '9px', backgroundColor: '#fffbeb', border: '1px solid #fde68a', fontSize: '0.72rem', color: '#92400e' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                      <span style={{ fontWeight: 800 }}>Tolerância de atraso:</span>
+                      <select
+                        value={toleranceMinutes}
+                        onChange={(e) => setToleranceMinutes(Number(e.target.value))}
+                        style={{ padding: '0.15rem 0.4rem', borderRadius: '6px', border: '1px solid #f59e0b', backgroundColor: '#ffffff', fontSize: '0.72rem', fontWeight: 700, color: '#92400e' }}
+                      >
+                        <option value={10}>10 min</option>
+                        <option value={15}>15 min</option>
+                        <option value={20}>20 min</option>
+                        <option value={30}>30 min</option>
+                      </select>
+                    </div>
+                    <span>Se não confirmar presença até {toleranceMinutes} min após {selectedTime}, vira <strong>Ausente</strong> automaticamente.</span>
+                  </div>
+                )}
               </div>
 
               {isClockOpen && (() => {

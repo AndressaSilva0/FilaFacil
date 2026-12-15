@@ -24,6 +24,7 @@ import { historyService, type HistoryItem, type HistoryDetailsResponse } from '.
 import { roomService } from '../services/roomService';
 import type { Room } from '../types';
 import { useToast } from '../context/ToastContext';
+import { formatDuration } from '../utils/formatters';
 import '../styles/history.css';
 
 interface HistoryPageProps {
@@ -574,12 +575,12 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
                         <div className="history-cycle-times">
                           <span className={`history-cycle-badge wait ${(item.waitTimeMinutes || 12) > 20 ? 'high' : ''}`}>
                             <Timer size={12} />
-                            Espera: {item.waitTimeMinutes ? `${item.waitTimeMinutes} min` : '12 min'}
+                            Espera: {formatDuration(item.waitTimeMinutes ?? 12)}
                           </span>
                           {isAttended && (
                             <span className="history-cycle-badge duration">
                               <CheckCircle2 size={12} />
-                              Consulta: {item.consultationDurationMinutes ? `${item.consultationDurationMinutes} min` : '18 min'}
+                              Consulta: {formatDuration(item.consultationDurationMinutes ?? 18)}
                             </span>
                           )}
                         </div>
@@ -736,7 +737,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
                     Duração da Consulta
                   </div>
                   <div style={{ fontWeight: 800, color: '#16a34a', fontSize: '0.9rem', marginTop: '0.15rem' }}>
-                    {selectedRecord.consultationDurationMinutes ? `${selectedRecord.consultationDurationMinutes} min` : '—'}
+                    {selectedRecord.consultationDurationMinutes ? formatDuration(selectedRecord.consultationDurationMinutes) : '—'}
                   </div>
                 </div>
               </div>

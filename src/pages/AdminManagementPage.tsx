@@ -76,7 +76,9 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
   const [roomName, setRoomName] = useState('');
   const [roomLabel, setRoomLabel] = useState('');
   const [roomServiceType, setRoomServiceType] = useState('CLINICO_GERAL');
+  const [roomAssignMode, setRoomAssignMode] = useState<'select' | 'custom'>('select');
   const [roomAssignedUserId, setRoomAssignedUserId] = useState('');
+  const [roomCustomProfName, setRoomCustomProfName] = useState('');
   const [isSavingRoom, setIsSavingRoom] = useState(false);
 
   // Modal de Profissional
@@ -141,19 +143,29 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
   };
 
   // Abrir Modal de Sala
-  const openRoomModal = (room?: Room) => {
+  const openRoomModal = (room?: Room, forceCustomMode = false) => {
     if (room) {
       setEditingRoom(room);
       setRoomName(room.name);
       setRoomLabel(room.label || '');
       setRoomServiceType(room.defaultService || 'CLINICO_GERAL');
-      setRoomAssignedUserId(room.assignedUserId || '');
+      if (forceCustomMode || (!room.assignedUserId && room.assignedProfessional)) {
+        setRoomAssignMode('custom');
+        setRoomAssignedUserId('');
+        setRoomCustomProfName(room.assignedProfessional || '');
+      } else {
+        setRoomAssignMode('select');
+        setRoomAssignedUserId(room.assignedUserId || '');
+        setRoomCustomProfName('');
+      }
     } else {
       setEditingRoom(null);
       setRoomName('');
       setRoomLabel('');
       setRoomServiceType('CLINICO_GERAL');
+      setRoomAssignMode(forceCustomMode ? 'custom' : 'select');
       setRoomAssignedUserId('');
+      setRoomCustomProfName('');
     }
     setIsRoomModalOpen(true);
   };
@@ -164,12 +176,17 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
     setIsSavingRoom(true);
     try {
       const selectedProf = professionals.find((p) => p.id === roomAssignedUserId);
+      const isCustom = roomAssignMode === 'custom';
       const payload = {
         name: roomName.trim(),
         label: roomLabel.trim() || roomName.trim(),
         defaultService: roomServiceType,
-        assignedUserId: roomAssignedUserId || null,
-        assignedProfessional: selectedProf ? selectedProf.name : null,
+        assignedUserId: isCustom ? null : roomAssignedUserId || null,
+        assignedProfessional: isCustom
+          ? roomCustomProfName.trim() || null
+          : selectedProf
+          ? selectedProf.name
+          : null,
       };
 
       if (editingRoom) {
@@ -439,7 +456,13 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
                           <Link2 size={15} color="#2563eb" />
                           <select
                             value={room.assignedUserId || ''}
-                            onChange={(e) => handleQuickAssignRoom(room, e.target.value)}
+                            onChange={(e) => {
+                              if (e.target.value === '__CUSTOM__') {
+                                openRoomModal(room, true);
+                                return;
+                              }
+                              handleQuickAssignRoom(room, e.target.value);
+                            }}
                             style={{
                               padding: '0.45rem 0.75rem',
                               borderRadius: '8px',
@@ -457,11 +480,12 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
                                 {p.name} ({formatRoleLabel(p.role)})
                               </option>
                             ))}
+                            <option value="__CUSTOM__">✏️ Digitar outro nome manualmente...</option>
                           </select>
                         </div>
                         {room.assignedProfessional && !room.assignedUserId && (
-                          <div style={{ fontSize: '0.74rem', color: '#d97706', marginTop: '0.25rem' }}>
-                            Atual: {room.assignedProfessional} (vincule um profissional cadastrado acima)
+                          <div style={{ fontSize: '0.75rem', color: '#0369a1', fontWeight: 700, marginTop: '0.25rem' }}>
+                            Profissional definido: {room.assignedProfessional}
                           </div>
                         )}
                       </td>
@@ -742,21 +766,66 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-                  Profissional Alocado nesta Sala
-                </label>
-                <select
-                  value={roomAssignedUserId}
-                  onChange={(e) => setRoomAssignedUserId(e.target.value)}
-                  style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', backgroundColor: '#ffffff' }}
-                >
-                  <option value="">Sem profissional vinculado</option>
-                  {professionals.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({formatRoleLabel(p.role)})
-                    </option>
-                  ))}
-                </select>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', margin: 0 }}>
+                    Profissional Alocado nesta Sala
+                  </label>
+                  <div style={{ display: 'inline-flex', backgroundColor: '#f1f5f9', borderRadius: '8px', padding: '2px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setRoomAssignMode('select')}
+                      style={{
+                        padding: '0.22rem 0.55rem',
+                        borderRadius: '6px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        backgroundColor: roomAssignMode === 'select' ? '#ffffff' : 'transparent',
+                        color: roomAssignMode === 'select' ? '#0f2d59' : '#64748b',
+                        boxShadow: roomAssignMode === 'select' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
+                      }}
+                    >
+                      Da Equipe
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRoomAssignMode('custom')}
+                      style={{
+                        padding: '0.22rem 0.55rem',
+                        borderRadius: '6px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        backgroundColor: roomAssignMode === 'custom' ? '#ffffff' : 'transparent',
+                        color: roomAssignMode === 'custom' ? '#0f2d59' : '#64748b',
+                        boxShadow: roomAssignMode === 'custom' ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
+                      }}
+                    >
+                      Digitar Nome
+                    </button>
+                  </div>
+                </div>
+
+                {roomAssignMode === 'custom' ? (
+                  <input
+                    type="text"
+                    placeholder="Digite o nome do médico ou profissional (ex: Dr. João)"
+                    value={roomCustomProfName}
+                    onChange={(e) => setRoomCustomProfName(e.target.value)}
+                    style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem' }}
+                  />
+                ) : (
+                  <select
+                    value={roomAssignedUserId}
+                    onChange={(e) => setRoomAssignedUserId(e.target.value)}
+                    style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', backgroundColor: '#ffffff' }}
+                  >
+                    <option value="">Sem profissional vinculado</option>
+                    {professionals.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({formatRoleLabel(p.role)})
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
