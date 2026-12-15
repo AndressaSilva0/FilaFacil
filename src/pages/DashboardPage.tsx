@@ -220,10 +220,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       <header className="dashboard-header-top">
         <div className="dashboard-header-left">
           <div className="dashboard-badge-row">
-            <span className="badge-realtime">
-              <span className="dot"></span>
-              Tempo Real • Conectado via Socket.IO
-            </span>
             <span className="badge-updated">
               Atualizado às {currentTimeFormatted || '--:--'}
             </span>
