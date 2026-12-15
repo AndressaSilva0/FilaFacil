@@ -131,11 +131,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* ---------------- 2. HERO SECTION ---------------- */}
       <section id="inicio" className="hero-section">
         <div className="hero-left-col">
-          <div className="hero-tag-pill">
-            <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-green-health)' }}></span>
-            TECNOLOGIA PÚBLICA EFICIENTE • ALINHADO AO SUS
-          </div>
-
           <h1 className="hero-title">
             O jeito calmo e humanizado de organizar as <span className="hero-title-highlight">filas da sua UBS.</span>
           </h1>
@@ -196,9 +191,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               src="/images/hero-tablet-nurse.png" 
               alt="Enfermeira com tablet atendendo pacientes na recepção da UBS" 
             />
-            <div className="hero-image-badge">
-              📍 Acolhimento Humanizado com Tablet Móvel
-            </div>
           </div>
 
           {/* Floating Live Ticket Card */}
@@ -210,7 +202,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <button 
                 onClick={handleTestChimeAndVoice}
-                style={{ fontSize: '0.72rem', color: 'var(--color-blue-ubs)', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                style={{ fontSize: '0.72rem', color: 'var(--color-blue-ubs)', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginLeft: '0.65rem', whiteSpace: 'nowrap', flexShrink: 0 }}
               >
                 Ouvir som →
               </button>
@@ -260,7 +252,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
       {/* ---------------- 4. FEATURES GRID ---------------- */}
       <section id="como-funciona" className="features-section">
-        <span className="section-tag-center">TECNOLOGIA PÚBLICA EFICIENTE</span>
         <h2 className="section-title-center">
           Tudo o que a equipe de saúde precisa para um atendimento calmo.
         </h2>
