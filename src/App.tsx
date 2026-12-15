@@ -14,6 +14,7 @@ import ProfilePage, { type UserProfile } from './pages/ProfilePage';
 import AdminManagementPage from './pages/AdminManagementPage';
 import { authService } from './services/authService';
 import { normalizeUnitName } from './utils/units';
+import { useToast } from './context/ToastContext';
 
 export type AppScreen =
   | 'landing'
@@ -42,6 +43,8 @@ const VALID_SCREENS: AppScreen[] = [
 ];
 
 export const App: React.FC = () => {
+  const { toast } = useToast();
+
   // Obtém dados do usuário autenticado no momento (nunca mock hardcoded)
   const getUserProfileFromAuth = (): UserProfile | null => {
     const saved = authService.getCurrentUser();
@@ -68,9 +71,9 @@ export const App: React.FC = () => {
   const getScreenFromHash = (): AppScreen => {
     const raw = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
     
-    // Suporte a sinônimos de navegação rápida e Smart TV (tela pública da recepção)
+    // Suporte a sinônimos de navegação rápida e Smart TV (exige autenticação para proteger dados dos pacientes)
     if (raw === 'tv' || raw === 'tv-panel' || raw === 'painel' || raw === 'painel-tv') {
-      return 'tv-panel';
+      return authService.isAuthenticated() ? 'tv-panel' : 'login';
     }
     if (raw === 'queue' || raw === 'fila') {
       return authService.isAuthenticated() ? 'queue-list' : 'login';
@@ -83,8 +86,8 @@ export const App: React.FC = () => {
     }
 
     if (VALID_SCREENS.includes(raw as AppScreen)) {
-      // Bloqueio de segurança: se a rota for interna e não estiver autenticado, vai para login
-      if (INTERNAL_SCREENS.includes(raw as InternalScreen) && !authService.isAuthenticated()) {
+      // Bloqueio de segurança: rotas internas e painel de TV exigem usuário autenticado
+      if ((INTERNAL_SCREENS.includes(raw as InternalScreen) || raw === 'tv-panel') && !authService.isAuthenticated()) {
         return 'login';
       }
       // Bloqueio estrito: área administrativa visível e acessível apenas para ADMIN
@@ -146,8 +149,8 @@ export const App: React.FC = () => {
 
   // Sincroniza o hash da URL quando a tela mudar, aplicando Auth Guard estrito
   const navigateTo = (screen: AppScreen) => {
-    // Verificação de segurança: telas internas exigem login ativo
-    if (INTERNAL_SCREENS.includes(screen as InternalScreen) && !authService.isAuthenticated()) {
+    // Verificação de segurança: telas internas e Painel de TV exigem login ativo
+    if ((INTERNAL_SCREENS.includes(screen as InternalScreen) || screen === 'tv-panel') && !authService.isAuthenticated()) {
       setCurrentScreen('login');
       window.history.pushState(null, '', '#/login');
       return;
@@ -220,8 +223,15 @@ export const App: React.FC = () => {
       {/* Telas Públicas / Autenticação */}
       {currentScreen === 'landing' && (
         <LandingPage
-          onOpenSystem={() => navigateTo('login')}
-          onOpenTvPanel={() => navigateTo('tv-panel')}
+          onOpenSystem={() => navigateTo(authService.isAuthenticated() ? 'dashboard' : 'login')}
+          onOpenTvPanel={() => {
+            if (!authService.isAuthenticated()) {
+              toast.warning('Faça login na sua conta UBS para acessar o Painel de TV ao vivo.');
+              navigateTo('login');
+              return;
+            }
+            navigateTo('tv-panel');
+          }}
         />
       )}
 
@@ -265,8 +275,8 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Painel de TV (Fullscreen / Dark, ideal para monitor de parede) */}
-      {currentScreen === 'tv-panel' && (
+      {/* Painel de TV (Fullscreen / Dark, protegido por autenticação) */}
+      {currentScreen === 'tv-panel' && authService.isAuthenticated() && (
         <TVPanelPage onNavigate={(screen) => navigateTo(screen)} />
       )}
 

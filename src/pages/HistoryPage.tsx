@@ -25,6 +25,9 @@ import { roomService } from '../services/roomService';
 import type { Room } from '../types';
 import { useToast } from '../context/ToastContext';
 import { formatDuration } from '../utils/formatters';
+import { authService } from '../services/authService';
+import { normalizeUnitName } from '../utils/units';
+import { printUbsProntuario } from '../utils/prontuarioPrint';
 import '../styles/history.css';
 
 interface HistoryPageProps {
@@ -737,7 +740,21 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
                     Duração da Consulta
                   </div>
                   <div style={{ fontWeight: 800, color: '#16a34a', fontSize: '0.9rem', marginTop: '0.15rem' }}>
-                    {selectedRecord.consultationDurationMinutes ? formatDuration(selectedRecord.consultationDurationMinutes) : '—'}
+                    {(() => {
+                      const dur = recordDetails?.consultationDurationMinutes ?? selectedRecord.consultationDurationMinutes;
+                      if (typeof dur === 'number' && dur > 0) return formatDuration(dur);
+                      if (selectedRecord.attendedAt && selectedRecord.finishedAt) {
+                        const diff = Math.max(
+                          1,
+                          Math.round(
+                            (new Date(selectedRecord.finishedAt).getTime() - new Date(selectedRecord.attendedAt).getTime()) /
+                              60000
+                          )
+                        );
+                        return formatDuration(diff);
+                      }
+                      return '—';
+                    })()}
                   </div>
                 </div>
               </div>
@@ -761,24 +778,42 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
                 </div>
               )}
 
-              {/* Anotação de ausência */}
-              {selectedRecord.notes && (
-                <div
-                  style={{
-                    border: '1.5px solid #fecaca',
-                    backgroundColor: '#fef2f2',
-                    padding: '0.85rem 1.15rem',
-                    borderRadius: '12px',
-                  }}
-                >
-                  <div style={{ fontSize: '0.7rem', color: '#dc2626', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Motivo da Ausência / Observação
+              {/* Observação clínica ou motivo de ausência */}
+              {selectedRecord.notes && (() => {
+                const isAttendedModal = selectedRecord.status === 'Atendido' || selectedRecord.status === 'FINALIZADO';
+                return (
+                  <div
+                    style={{
+                      border: `1.5px solid ${isAttendedModal ? '#bfdbfe' : '#fecaca'}`,
+                      backgroundColor: isAttendedModal ? '#eff6ff' : '#fef2f2',
+                      padding: '0.85rem 1.15rem',
+                      borderRadius: '12px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: '0.7rem',
+                        color: isAttendedModal ? '#1d4ed8' : '#dc2626',
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      {isAttendedModal ? 'Observações Clínicas / Queixa' : 'Motivo da Ausência / Observação'}
+                    </div>
+                    <div
+                      style={{
+                        fontWeight: 600,
+                        color: isAttendedModal ? '#1e3a8a' : '#991b1b',
+                        fontSize: '0.85rem',
+                        marginTop: '0.2rem',
+                      }}
+                    >
+                      {selectedRecord.notes}
+                    </div>
                   </div>
-                  <div style={{ fontWeight: 600, color: '#991b1b', fontSize: '0.85rem', marginTop: '0.2rem' }}>
-                    {selectedRecord.notes}
-                  </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Linha do Tempo Clínica Auditada */}
               {recordDetails?.timeline && recordDetails.timeline.length > 0 && (
@@ -786,26 +821,26 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
                   <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.65rem' }}>
                     Linha do Tempo Clínica (Auditada)
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                     {recordDetails.timeline.map((step, idx) => (
                       <div
                         key={idx}
                         style={{
-                          display: 'flex',
+                          display: 'grid',
+                          gridTemplateColumns: '10px 175px 1fr 48px',
                           alignItems: 'center',
-                          justifyContent: 'space-between',
-                          fontSize: '0.82rem',
-                          padding: '0.4rem 0.65rem',
+                          gap: '0.6rem',
+                          fontSize: '0.81rem',
+                          padding: '0.5rem 0.75rem',
                           backgroundColor: '#f8fafc',
                           borderRadius: '8px',
+                          border: '1px solid #f1f5f9',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#2563eb' }}></span>
-                          <span style={{ fontWeight: 700, color: '#0f172a' }}>{step.stage}:</span>
-                          <span style={{ color: '#475569' }}>{step.description}</span>
-                        </div>
-                        <span style={{ color: '#64748b', fontWeight: 600, fontSize: '0.75rem' }}>
+                        <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#2563eb' }}></span>
+                        <span style={{ fontWeight: 700, color: '#0f172a' }}>{step.stage}</span>
+                        <span style={{ color: '#475569' }}>{step.description}</span>
+                        <span style={{ color: '#334155', fontWeight: 700, fontSize: '0.76rem', textAlign: 'right' }}>
                           {step.timestamp ? new Date(step.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '---'}
                         </span>
                       </div>
@@ -852,8 +887,9 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
                 type="button"
                 className="btn-modal-print"
                 onClick={() => {
-                  toast.info(`Preparando impressão de auditoria de ${selectedRecord.patientName}...`);
-                  window.print();
+                  toast.info(`Gerando prontuário padrão UBS de ${selectedRecord.patientName}...`);
+                  const unitName = normalizeUnitName(authService.getCurrentUser()?.unit || 'Unidade Básica de Saúde');
+                  printUbsProntuario(selectedRecord, recordDetails, unitName);
                 }}
               >
                 <Printer size={15} />

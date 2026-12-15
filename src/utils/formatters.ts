@@ -1,3 +1,5 @@
+import type { Ticket } from '../types';
+
 /** Formata duração em minutos para min (<60), Xh Ymin (<24h) ou Xd Yh (>=24h). */
 export function formatDuration(totalMinutes: number | null | undefined): string {
   if (totalMinutes === null || totalMinutes === undefined || isNaN(totalMinutes)) {
@@ -65,15 +67,7 @@ function getPriorityWeight(priority?: string, priorityWeight?: number, priorityL
 }
 
 /** Ordena tickets: AGUARDANDO primeiro por prioridade legal decrescente (4>3>2>1) e chegada (FIFO). */
-export function sortTicketsByLegalPriority<
-  T extends {
-    status: string;
-    priority: string;
-    priorityWeight?: number;
-    priorityLabel?: string;
-    createdAt: string;
-  },
->(items: T[]): T[] {
+export function sortTicketsByLegalPriority(items: Ticket[]): Ticket[] {
   return [...items].sort((a, b) => {
     const statusDiff = (STATUS_SORT_ORDER[a.status] ?? 9) - (STATUS_SORT_ORDER[b.status] ?? 9);
     if (statusDiff !== 0) return statusDiff;
@@ -85,5 +79,20 @@ export function sortTicketsByLegalPriority<
 
     return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
   });
+}
+
+/** Rótulo enxuto de prioridade/classificação para pills visuais em tabela e cards sem quebra de linha. */
+export function formatCompactPriorityLabel(priority?: string | null, priorityLabel?: string | null): string {
+  const raw = (priorityLabel || priority || '').trim();
+  const upper = raw.toUpperCase();
+  if (upper.includes('URG')) return 'Urgência';
+  if (upper.includes('80')) return 'Idoso 80+';
+  if (upper.includes('60')) return 'Idoso 60+';
+  if (upper.includes('GESTANTE')) return 'Gestante';
+  if (upper.includes('PCD') || upper.includes('DEFICIENTE')) return 'PCD';
+  if (upper.includes('LACTANTE')) return 'Lactante';
+  if (upper.includes('PREF')) return 'Prioritário';
+  if (upper.includes('CONVENCIONAL') || upper.includes('NORMAL')) return 'Convencional';
+  return raw || 'Convencional';
 }
 

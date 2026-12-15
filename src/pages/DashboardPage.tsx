@@ -23,7 +23,7 @@ import { statsService } from '../services/statsService';
 import { socketService } from '../services/socketService';
 import type { Ticket, QueueStats } from '../types';
 import { useToast } from '../context/ToastContext';
-import { formatElapsedFrom, sortTicketsByLegalPriority } from '../utils/formatters';
+import { formatElapsedFrom, sortTicketsByLegalPriority, formatCompactPriorityLabel } from '../utils/formatters';
 import '../styles/dashboard.css';
 
 interface DashboardPageProps {
@@ -61,7 +61,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       if (ticketsData && ticketsData.tickets) {
         const sortedActive = sortTicketsByLegalPriority(ticketsData.tickets);
         setTickets(sortedActive);
-        const called = sortedActive.find((t) => t.status === 'CHAMANDO' || t.status === 'EM_ATENDIMENTO');
+        const called = sortedActive
+          .filter((t) => t.status === 'CHAMANDO' || t.status === 'EM_ATENDIMENTO')
+          .sort(
+            (a, b) =>
+              new Date(b.calledAt || b.createdAt).getTime() -
+              new Date(a.calledAt || a.createdAt).getTime()
+          )[0];
         setLastCalled(called || null);
       }
       if (waitingData) setWaitingQueue(sortTicketsByLegalPriority(waitingData));
@@ -421,7 +427,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                       <td>
                         <span className={`pill-classification ${item.priority === 'URGENTE' ? 'blue-80' : item.priority === 'PREFERENCIAL' ? 'gestante' : 'convencional'}`}>
                           <span className="pill-dot"></span>
-                          {item.priorityLabel || item.priority}
+                          {formatCompactPriorityLabel(item.priority, item.priorityLabel)}
                         </span>
                       </td>
 
@@ -472,7 +478,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 {lastCalled ? 'Chamada Ativa' : 'Próximo da Fila'}
               </div>
               <span className="next-card-priority-badge">
-                {(lastCalled || nextWaiting)?.priorityLabel || 'Prioridade Legal'}
+                {lastCalled || nextWaiting
+                  ? formatCompactPriorityLabel((lastCalled || nextWaiting)?.priority, (lastCalled || nextWaiting)?.priorityLabel)
+                  : 'Prioridade Legal'}
               </span>
             </div>
 
