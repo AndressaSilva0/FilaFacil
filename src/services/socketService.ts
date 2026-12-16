@@ -43,6 +43,12 @@ class SocketService {
   public init(): void {
     if (this.socket) return;
 
+    const token = localStorage.getItem('filafacil_token');
+    if (!token) {
+      // Só conecta ao WebSocket autenticado quando houver sessão ativa
+      return;
+    }
+
     try {
       this.socket = io(SOCKET_URL, {
         transports: ['websocket', 'polling'],
@@ -50,6 +56,9 @@ class SocketService {
         reconnectionAttempts: 20,
         reconnectionDelay: 2000,
         autoConnect: true,
+        auth: (cb) => {
+          cb({ token: localStorage.getItem('filafacil_token') || '' });
+        },
       });
 
       this.socket.on('connect', () => {
@@ -146,6 +155,20 @@ class SocketService {
 
   public onConnectionChange(callback: EventCallback<boolean>): () => void {
     return this.on('connection:change', callback);
+  }
+
+  public disconnect(): void {
+    if (this.socket) {
+      this.socket.disconnect();
+      this.socket = null;
+      this.isConnected = false;
+      this.notify('connection:change', false);
+    }
+  }
+
+  public reconnectWithToken(): void {
+    this.disconnect();
+    this.init();
   }
 
   public getConnected(): boolean {

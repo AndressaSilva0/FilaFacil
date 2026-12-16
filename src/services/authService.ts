@@ -1,4 +1,5 @@
 import { api } from './api';
+import { socketService } from './socketService';
 
 export interface AuthUser {
   id: string;
@@ -83,6 +84,8 @@ class AuthService {
       localStorage.setItem(STORAGE_KEYS.REMEMBER, 'true');
     }
 
+    socketService.reconnectWithToken();
+
     return { user, token };
   }
 
@@ -98,6 +101,8 @@ class AuthService {
     if (user && typeof user === 'object') {
       localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
     }
+
+    socketService.reconnectWithToken();
 
     return { user, token };
   }
@@ -151,6 +156,7 @@ class AuthService {
     localStorage.removeItem(STORAGE_KEYS.TOKEN);
     localStorage.removeItem(STORAGE_KEYS.USER);
     localStorage.removeItem(STORAGE_KEYS.REMEMBER);
+    socketService.disconnect();
   }
 }
 

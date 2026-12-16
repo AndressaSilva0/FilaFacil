@@ -21,6 +21,7 @@ import Logo from '../components/Logo';
 import { authService } from '../services/authService';
 import { UBS_UNITS } from '../utils/units';
 import { formatCpfMask } from '../utils/masks';
+import { isValidCPF } from '../utils/validators';
 import { useToast } from '../context/ToastContext';
 import '../styles/auth.css';
 
@@ -56,6 +57,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
     if (!name || !cpf || !role || !unit || !email || !password) {
       setError('Por favor, preencha todos os campos obrigatórios.');
+      return;
+    }
+
+    if (!isValidCPF(cpf)) {
+      setError('CPF inválido. Verifique os 11 dígitos informados.');
       return;
     }
 
@@ -208,7 +214,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             <form onSubmit={handleSubmit}>
               {/* Nome Completo */}
               <div className="auth-form-group">
-                <label className="auth-label">NOME COMPLETO</label>
+                <label className="auth-label required-field-label">* NOME COMPLETO</label>
                 <div className="auth-input-wrapper">
                   <User size={18} className="auth-input-icon" />
                   <input
@@ -225,7 +231,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               {/* Grid: CPF e Função na UBS */}
               <div className="auth-form-grid-2">
                 <div className="auth-form-group">
-                  <label className="auth-label">CPF</label>
+                  <label className="auth-label required-field-label">* CPF</label>
                   <div className="auth-input-wrapper">
                     <CreditCard size={18} className="auth-input-icon" />
                     <input
@@ -241,7 +247,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 </div>
 
                 <div className="auth-form-group">
-                  <label className="auth-label">FUNÇÃO NA UBS</label>
+                  <label className="auth-label required-field-label">* FUNÇÃO NA UBS</label>
                   <div className="auth-input-wrapper">
                     <Briefcase size={18} className="auth-input-icon" />
                     <select
@@ -265,7 +271,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
               {/* Unidade Básica de Saúde (Posto) */}
               <div className="auth-form-group">
-                <label className="auth-label">UNIDADE BÁSICA DE SAÚDE (POSTO)</label>
+                <label className="auth-label required-field-label">* UNIDADE BÁSICA DE SAÚDE (POSTO)</label>
                 <div className="auth-input-wrapper">
                   <Hospital size={18} className="auth-input-icon" />
                   <select
@@ -285,7 +291,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
               {/* E-mail Corporativo / Funcional */}
               <div className="auth-form-group">
-                <label className="auth-label">E-MAIL CORPORATIVO / FUNCIONAL</label>
+                <label className="auth-label required-field-label">* E-MAIL CORPORATIVO / FUNCIONAL</label>
                 <div className="auth-input-wrapper">
                   <Mail size={18} className="auth-input-icon" />
                   <input
@@ -302,7 +308,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               {/* Grid: Senha e Confirmar Senha */}
               <div className="auth-form-grid-2">
                 <div className="auth-form-group">
-                  <label className="auth-label">SENHA</label>
+                  <label className="auth-label required-field-label">* SENHA</label>
                   <div className="auth-input-wrapper">
                     <Lock size={18} className="auth-input-icon" />
                     <input
@@ -324,7 +330,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 </div>
 
                 <div className="auth-form-group">
-                  <label className="auth-label">CONFIRMAR SENHA</label>
+                  <label className="auth-label required-field-label">* CONFIRMAR SENHA</label>
                   <div className="auth-input-wrapper">
                     <Lock size={18} className="auth-input-icon" />
                     <input

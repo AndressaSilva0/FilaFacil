@@ -19,6 +19,7 @@ import { adminService, type AdminProfessional } from '../services/adminService';
 import type { Room } from '../types';
 import { UBS_UNITS } from '../utils/units';
 import { formatCpfMask, formatPhoneMask } from '../utils/masks';
+import { isValidCPF } from '../utils/validators';
 import { useToast } from '../context/ToastContext';
 
 interface AdminManagementPageProps {
@@ -264,7 +265,14 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
       };
 
       if (createLoginCredentials) {
-        if (profCpf.trim()) payload.cpf = profCpf.trim();
+        if (profCpf.trim()) {
+          if (!isValidCPF(profCpf)) {
+            showToast('CPF inválido. Verifique os 11 dígitos informados.', 'error');
+            setIsSavingProf(false);
+            return;
+          }
+          payload.cpf = profCpf.trim();
+        }
         if (profEmail.trim()) payload.email = profEmail.trim();
         if (profPassword.trim()) payload.password = profPassword.trim();
       }
@@ -722,8 +730,8 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
 
             <form onSubmit={handleSaveRoom} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-                  Nome da Sala *
+                <label className="required-field-label" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                  * Nome da Sala
                 </label>
                 <input
                   type="text"
@@ -890,8 +898,8 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
 
             <form onSubmit={handleSaveProf} style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-                  Nome Completo do Profissional *
+                <label className="required-field-label" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                  * Nome Completo do Profissional
                 </label>
                 <input
                   type="text"
@@ -905,8 +913,8 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
-                    Função / Cargo *
+                  <label className="required-field-label" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                    * Função / Cargo
                   </label>
                   <select
                     value={profRole}

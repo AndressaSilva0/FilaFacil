@@ -167,7 +167,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
 
             <form onSubmit={handleSubmit}>
               <div className="auth-form-group">
-                <label className="auth-label">E-MAIL CORPORATIVO OU CPF</label>
+                <label className="auth-label required-field-label">* E-MAIL CORPORATIVO OU CPF</label>
                 <div className="auth-input-wrapper">
                   <Mail size={18} className="auth-input-icon" />
                   <input

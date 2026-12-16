@@ -143,7 +143,13 @@ export const App: React.FC = () => {
             }
           }
         })
-        .catch(() => {});
+        .catch((err: any) => {
+          if (err?.status === 401) {
+            authService.logout();
+            setCurrentScreen('login');
+            window.history.replaceState(null, '', '#/login');
+          }
+        });
     }
   }, []);
 

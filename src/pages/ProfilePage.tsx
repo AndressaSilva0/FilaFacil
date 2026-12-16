@@ -209,10 +209,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <span className="page-breadcrumb" style={{ margin: 0 }}>
               CONFIGURAÇÕES &gt; CONTA DO PROFISSIONAL
             </span>
-            <span className="profile-badge-active">
-              <span className="pulse-dot"></span>
-              Operador Ativo no SUS
-            </span>
           </div>
 
           <h1 className="profile-page-title">Editar Meu Perfil</h1>
@@ -371,9 +367,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               <div className="profile-field-group">
-                <label className="profile-field-label">
-                  Nome Completo
-                  <span className="profile-field-badge">Obrigatório</span>
+                <label className="profile-field-label required-field-label">
+                  * Nome Completo
                 </label>
                 <div className="profile-input-wrapper">
                   <User size={18} className="profile-input-icon" />
@@ -390,7 +385,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
               <div className="profile-form-grid-2">
                 <div className="profile-field-group">
-                  <label className="profile-field-label">CPF</label>
+                  <label className="profile-field-label required-field-label">* CPF</label>
                   <div className="profile-input-wrapper">
                     <CreditCard size={18} className="profile-input-icon" />
                     <input
@@ -422,7 +417,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               <div className="profile-field-group">
-                <label className="profile-field-label">E-mail Institucional</label>
+                <label className="profile-field-label required-field-label">* E-mail Institucional</label>
                 <div className="profile-input-wrapper">
                   <Mail size={18} className="profile-input-icon" />
                   <input
@@ -451,7 +446,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
               <div className="profile-form-grid-2">
                 <div className="profile-field-group">
-                  <label className="profile-field-label">Função na UBS</label>
+                  <label className="profile-field-label required-field-label">* Função na UBS</label>
                   <div className="profile-input-wrapper">
                     <Briefcase size={18} className="profile-input-icon" />
                     <select
@@ -492,7 +487,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </div>
 
               <div className="profile-field-group">
-                <label className="profile-field-label">Unidade Básica de Saúde (Posto)</label>
+                <label className="profile-field-label required-field-label">* Unidade Básica de Saúde (Posto)</label>
                 <div className="profile-input-wrapper">
                   <Hospital size={18} className="profile-input-icon" />
                   <select

@@ -25,6 +25,7 @@ import { roomService } from '../services/roomService';
 import { statsService } from '../services/statsService';
 import { useToast } from '../context/ToastContext';
 import { formatDuration } from '../utils/formatters';
+import { isValidCPF, validateBirthDateBR } from '../utils/validators';
 import '../styles/add-queue.css';
 
 interface AddToQueuePageProps {
@@ -44,7 +45,10 @@ function getCurrentTimeHHMM(): string {
 export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) => {
   const [name, setName] = useState('');
   const [cpf, setCpf] = useState('');
+  const [cpfError, setCpfError] = useState<string | null>(null);
   const [birthDate, setBirthDate] = useState('');
+  const [birthDateError, setBirthDateError] = useState<string | null>(null);
+  const [calculatedAge, setCalculatedAge] = useState<number | null>(null);
   const [cns, setCns] = useState('');
   const [phone, setPhone] = useState('');
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
@@ -150,24 +154,74 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
     }
   };
 
+  const resolveElderlyPriorityFromBirthDate = (
+    formattedDate: string,
+    currentPriority: PriorityTypeModern,
+    notify: boolean
+  ): PriorityTypeModern => {
+    const check = validateBirthDateBR(formattedDate);
+    if (!check.valid || check.age === undefined) {
+      setBirthDateError(check.error || 'Data de nascimento inválida.');
+      setCalculatedAge(null);
+      return currentPriority;
+    }
+
+    setBirthDateError(null);
+    setCalculatedAge(check.age);
+
+    let nextPriority = currentPriority;
+    if (check.age >= 80 && (currentPriority === 'COMUM' || currentPriority === 'IDOSO_60')) {
+      nextPriority = 'IDOSO_80';
+    } else if (check.age >= 60 && check.age < 80 && (currentPriority === 'COMUM' || currentPriority === 'IDOSO_80')) {
+      nextPriority = 'IDOSO_60';
+    } else if (check.age < 60 && (currentPriority === 'IDOSO_60' || currentPriority === 'IDOSO_80')) {
+      nextPriority = 'COMUM';
+    }
+
+    if (nextPriority !== currentPriority) {
+      setPriority(nextPriority);
+      if (notify) {
+        const labelMap: Record<PriorityTypeModern, string> = {
+          COMUM: 'Comum',
+          IDOSO_60: 'Idoso 60+',
+          IDOSO_80: 'Idoso 80+',
+          GESTANTE: 'Gestante',
+          PCD: 'PCD',
+        };
+        toast.info(
+          `Idade calculada: ${check.age} anos. Classificação ajustada para ${labelMap[nextPriority]}.`
+        );
+      }
+    }
+
+    return nextPriority;
+  };
+
   const handleSelectPatient = (p: SearchPatientResult) => {
     setSelectedPatientId(p.id);
     setName(p.name);
-    if (p.cpf) setCpf(p.cpf);
+    let loadedPriority: PriorityTypeModern = priority;
+    if (p.specialCondition) {
+      if (p.specialCondition.includes('80')) loadedPriority = 'IDOSO_80';
+      else if (p.specialCondition.includes('60')) loadedPriority = 'IDOSO_60';
+      else if (p.specialCondition.toLowerCase().includes('gest')) loadedPriority = 'GESTANTE';
+      else if (p.specialCondition.toLowerCase().includes('pcd')) loadedPriority = 'PCD';
+      setPriority(loadedPriority);
+    }
+    if (p.cpf) {
+      setCpf(p.cpf);
+      setCpfError(isValidCPF(p.cpf) ? null : 'CPF inválido. Verifique os dígitos.');
+    }
     if (p.susCard) setCns(p.susCard);
     if (p.birthDate) {
       const d = new Date(p.birthDate);
       if (!isNaN(d.getTime())) {
-        setBirthDate(`${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`);
+        const formattedBd = `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`;
+        setBirthDate(formattedBd);
+        resolveElderlyPriorityFromBirthDate(formattedBd, loadedPriority, false);
       }
     }
     if (p.phone) setPhone(p.phone);
-    if (p.specialCondition) {
-      if (p.specialCondition.includes('80')) setPriority('IDOSO_80');
-      else if (p.specialCondition.includes('60')) setPriority('IDOSO_60');
-      else if (p.specialCondition.toLowerCase().includes('gest')) setPriority('GESTANTE');
-      else if (p.specialCondition.toLowerCase().includes('pcd')) setPriority('PCD');
-    }
     setShowSearchModal(false);
   };
 
@@ -182,11 +236,16 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
         const match = results[0];
         setSelectedPatientId(match.id);
         setName(match.name);
-        if (match.cpf && !cpf.trim()) setCpf(match.cpf);
+        if (match.cpf && !cpf.trim()) {
+          setCpf(match.cpf);
+          setCpfError(isValidCPF(match.cpf) ? null : 'CPF inválido. Verifique os dígitos.');
+        }
         if (match.birthDate && !birthDate.trim()) {
           const d = new Date(match.birthDate);
           if (!isNaN(d.getTime())) {
-            setBirthDate(`${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`);
+            const formattedBd = `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`;
+            setBirthDate(formattedBd);
+            resolveElderlyPriorityFromBirthDate(formattedBd, priority, false);
           }
         }
         if (match.phone && !phone.trim()) setPhone(match.phone);
@@ -209,9 +268,14 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       formatted = `${digits.slice(0, 3)}.${digits.slice(3)}`;
     }
     setCpf(formatted);
+    if (digits.length === 11) {
+      setCpfError(isValidCPF(formatted) ? null : 'CPF inválido. Verifique os dígitos informados.');
+    } else {
+      setCpfError(null);
+    }
   };
 
-  // Máscara automática de Data de Nascimento: DD/MM/AAAA
+  // Máscara automática de Data de Nascimento: DD/MM/AAAA + validação de calendário e prioridade por idade
   const handleBirthDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
     let formatted = digits;
@@ -221,6 +285,31 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
     }
     setBirthDate(formatted);
+
+    if (digits.length >= 2) {
+      const dayNum = Number(digits.slice(0, 2));
+      if (dayNum < 1 || dayNum > 31) {
+        setBirthDateError('Dia inválido: informe um dia entre 01 e 31.');
+        setCalculatedAge(null);
+        return;
+      }
+    }
+
+    if (digits.length >= 4) {
+      const monthNum = Number(digits.slice(2, 4));
+      if (monthNum < 1 || monthNum > 12) {
+        setBirthDateError('Mês inválido: informe um mês entre 01 e 12.');
+        setCalculatedAge(null);
+        return;
+      }
+    }
+
+    if (digits.length === 8) {
+      resolveElderlyPriorityFromBirthDate(formatted, priority, true);
+    } else {
+      setBirthDateError(null);
+      setCalculatedAge(null);
+    }
   };
 
   // Máscara automática de CNS (Cartão SUS): 000 0000 0000 0000
@@ -356,6 +445,24 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
 
   const handleEmitTicket = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!isValidCPF(cpf)) {
+      const msg = 'CPF inválido. Verifique os 11 dígitos informados.';
+      setCpfError(msg);
+      toast.error(msg);
+      return;
+    }
+    setCpfError(null);
+
+    const birthCheck = validateBirthDateBR(birthDate);
+    if (!birthCheck.valid) {
+      const msg = birthCheck.error || 'Data de nascimento inválida.';
+      setBirthDateError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    const effectivePriority = resolveElderlyPriorityFromBirthDate(birthDate, priority, true);
     setIsSubmitting(true);
 
     try {
@@ -366,8 +473,8 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
         cartaoSus: cns,
         birthDate,
         phone,
-        priority,
-        specialCondition: priorityLabels[priority],
+        priority: effectivePriority,
+        specialCondition: priorityLabels[effectivePriority],
         service: specialty,
         roomId: selectedRoomId || undefined,
         room: selectedRoom,
@@ -382,7 +489,10 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
       setSelectedPatientId(null);
       setName('');
       setCpf('');
+      setCpfError(null);
       setBirthDate('');
+      setBirthDateError(null);
+      setCalculatedAge(null);
       setCns('');
       setPhone('');
       setPriority('COMUM');
@@ -412,10 +522,6 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
         <div>
           <div className="add-queue-breadcrumb-row">
             <span className="breadcrumb-tag">RECEPÇÃO &amp; TRIAGEM RÁPIDA</span>
-            <span className="cadsus-badge">
-              <span className="dot"></span>
-              CADSUS Integrado
-            </span>
           </div>
 
           <h1 className="page-title" style={{ marginTop: '0.35rem', marginBottom: 0 }}>
@@ -472,7 +578,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
             {/* Nome Completo */}
             <div className="modern-input-group">
               <div className="modern-input-label-row">
-                <span className="modern-input-label">Nome Completo do Paciente *</span>
+                <span className="modern-input-label required-field-label">* Nome Completo do Paciente</span>
               </div>
               <div className="modern-input-field">
                 <User size={16} />
@@ -490,7 +596,7 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
             <div className="modern-form-row-2">
               <div className="modern-input-group">
                 <div className="modern-input-label-row">
-                  <span className="modern-input-label">CPF</span>
+                  <span className="modern-input-label required-field-label">* CPF</span>
                 </div>
                 <div className="modern-input-field">
                   <Fingerprint size={16} />
@@ -501,14 +607,29 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                     placeholder="000.000.000-00"
                     value={cpf}
                     onChange={handleCpfChange}
+                    onBlur={() => {
+                      if (cpf.trim() && !isValidCPF(cpf)) {
+                        setCpfError('CPF inválido. Verifique os dígitos informados.');
+                      }
+                    }}
                     required
                   />
                 </div>
+                {cpfError && (
+                  <span style={{ fontSize: '0.73rem', color: '#dc2626', fontWeight: 600 }}>
+                    {cpfError}
+                  </span>
+                )}
               </div>
 
               <div className="modern-input-group">
                 <div className="modern-input-label-row">
-                  <span className="modern-input-label">Data de Nascimento</span>
+                  <span className="modern-input-label required-field-label">* Data de Nascimento</span>
+                  {calculatedAge !== null && !birthDateError && (
+                    <span style={{ fontSize: '0.72rem', color: '#0369a1', fontWeight: 700 }}>
+                      {calculatedAge} anos
+                    </span>
+                  )}
                 </div>
                 <div className="modern-input-field">
                   <CalendarIcon size={16} />
@@ -519,9 +640,19 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
                     placeholder="DD/MM/AAAA"
                     value={birthDate}
                     onChange={handleBirthDateChange}
+                    onBlur={() => {
+                      if (birthDate.trim()) {
+                        resolveElderlyPriorityFromBirthDate(birthDate, priority, true);
+                      }
+                    }}
                     required
                   />
                 </div>
+                {birthDateError && (
+                  <span style={{ fontSize: '0.73rem', color: '#dc2626', fontWeight: 600 }}>
+                    {birthDateError}
+                  </span>
+                )}
               </div>
             </div>
 

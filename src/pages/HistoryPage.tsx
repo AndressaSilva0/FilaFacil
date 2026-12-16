@@ -203,10 +203,6 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
             <span className="history-breadcrumb-tag">
               AUDITORIA &amp; REGISTROS CLÍNICOS
             </span>
-            <span className="history-sus-badge">
-              <span className="dot"></span>
-              Base Consolidada SUS • 100% Auditado
-            </span>
           </div>
 
           <h1 className="page-title" style={{ margin: 0 }}>
@@ -630,8 +626,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
         {/* Rodapé da Tabela */}
         <div className="history-table-footer">
           <div>
-            Mostrando <strong>{historyList.length}</strong> de <strong>{totalCount}</strong> atendimentos registrados •{' '}
-            <span style={{ color: '#16a34a', fontWeight: 700 }}>Base 100% Auditada SUS</span>
+            Mostrando <strong>{historyList.length}</strong> de <strong>{totalCount}</strong> atendimentos registrados
           </div>
 
           <div className="pagination-controls">

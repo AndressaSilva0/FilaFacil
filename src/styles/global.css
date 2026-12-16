@@ -97,6 +97,19 @@ input, select, textarea {
   font-size: 0.95rem;
 }
 
+input:invalid, select:invalid, textarea:invalid {
+  box-shadow: none;
+}
+
+.required-field-label {
+  color: #dc2626 !important;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
 /* Common Priority Badges */
 .badge {
   display: inline-flex;

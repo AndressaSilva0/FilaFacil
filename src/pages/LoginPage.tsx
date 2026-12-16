@@ -174,7 +174,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <form onSubmit={handleSubmit}>
               {/* Campo CPF */}
               <div className="auth-form-group">
-                <label className="auth-label">CPF DO PROFISSIONAL</label>
+                <label className="auth-label required-field-label">* CPF DO PROFISSIONAL</label>
                 <div className="auth-input-wrapper">
                   <CreditCard size={18} className="auth-input-icon" />
                   <input
@@ -191,7 +191,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
               {/* Campo Senha */}
               <div className="auth-form-group">
-                <label className="auth-label">SENHA DE ACESSO</label>
+                <label className="auth-label required-field-label">* SENHA DE ACESSO</label>
                 <div className="auth-input-wrapper">
                   <Key size={18} className="auth-input-icon" />
                   <input

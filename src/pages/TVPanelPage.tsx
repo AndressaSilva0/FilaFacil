@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   Volume2,
-  VolumeX,
   Building2,
   Info,
   Users,
@@ -64,13 +63,11 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
   const activeUnit = getActiveUnitName();
   const [currentTime, setCurrentTime] = useState('');
   const [currentDate, setCurrentDate] = useState('');
-  const [soundEnabled, setSoundEnabled] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFlashing, setIsFlashing] = useState(false);
   const [upcomingTickets, setUpcomingTickets] = useState<NextTicket[]>([]);
   const [isCastModalOpen, setIsCastModalOpen] = useState(false);
   const [isCasting, setIsCasting] = useState(castService.getState() === 'connected');
-  const [isSocketConnected, setIsSocketConnected] = useState<boolean>(socketService.getConnected());
   const [currentCall, setCurrentCall] = useState<CurrentCallState | null>(null);
 
   // Carrega e atualiza a fila de próximas senhas da UBS
@@ -116,14 +113,12 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
     setTimeout(() => setIsFlashing(false), 2500);
 
     // Reproduz áudio (sino + voz do sintetizador)
-    if (soundEnabled) {
-      soundService.announceCall({
-        code: callData.code,
-        patientName: callData.patientName,
-        room: callData.room || 'Consultório 01',
-        priority: callData.priorityLabel || callData.priority,
-      });
-    }
+    soundService.announceCall({
+      code: callData.code,
+      patientName: callData.patientName,
+      room: callData.room || 'Consultório 01',
+      priority: callData.priorityLabel || callData.priority,
+    });
 
     // Atualiza lista de próximas senhas na mesma hora
     loadUpcomingTickets();
@@ -192,12 +187,7 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
       loadUpcomingTickets();
     });
 
-    // 3. Monitora status de conexão WebSocket
-    const unsubConn = socketService.onConnectionChange((connected) => {
-      setIsSocketConnected(connected);
-    });
-
-    // 4. Fallback via BroadcastChannel / localStorage (para abas no mesmo navegador)
+    // 3. Fallback via BroadcastChannel / localStorage (para abas no mesmo navegador)
     const unsubBroadcast = callBroadcastService.onCall((callData) => {
       handleIncomingCall(callData);
     });
@@ -206,10 +196,9 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
       unsubSocketCall();
       unsubStatus();
       unsubQueue();
-      unsubConn();
       unsubBroadcast();
     };
-  }, [soundEnabled]);
+  }, []);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -265,7 +254,6 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
   // Ouvir a chamada atual com voz e sino
   const handleAnnounceCurrent = async () => {
     if (!currentCall) return;
-    setSoundEnabled(true);
     await soundService.unlockAudio();
     setIsFlashing(true);
     setTimeout(() => setIsFlashing(false), 2500);
@@ -280,7 +268,6 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
 
   // Teste de som específico do painel de TV
   const handleTestAudio = async () => {
-    setSoundEnabled(true);
     await soundService.unlockAudio();
     soundService.announceCall({
       code: 'TESTE-TV',
@@ -292,7 +279,6 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
 
   // Chamar uma senha da lista lateral no painel (persiste no backend se autenticado)
   const handleCallTicket = async (ticket: NextTicket) => {
-    setSoundEnabled(true);
     await soundService.unlockAudio();
     setIsFlashing(true);
     setTimeout(() => setIsFlashing(false), 2500);
@@ -364,34 +350,6 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
         </div>
 
         <div className="tv-header-right">
-          {/* Indicador de Conexão WebSocket em Tempo Real */}
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.4rem 0.8rem',
-              borderRadius: '9999px',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              backgroundColor: isSocketConnected ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-              color: isSocketConnected ? '#34d399' : '#f87171',
-              border: `1px solid ${isSocketConnected ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`,
-            }}
-            title={isSocketConnected ? 'Conectado ao servidor WebSocket via nuvem' : 'Tentando conectar ao servidor WebSocket'}
-          >
-            <span
-              style={{
-                width: '8px',
-                height: '8px',
-                borderRadius: '50%',
-                backgroundColor: isSocketConnected ? '#10b981' : '#ef4444',
-                boxShadow: isSocketConnected ? '0 0 8px #10b981' : 'none',
-              }}
-            />
-            <span>{isSocketConnected ? 'Ao Vivo (WebSocket)' : 'Reconectando...'}</span>
-          </div>
-
           <div className="tv-clock-box">
             <div className="tv-clock-time">{currentTime || '--:--:--'}</div>
             <div className="tv-clock-date">{currentDate || ''}</div>
@@ -427,25 +385,6 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
             title={isFullscreen ? 'Sair da Tela Cheia (Esc)' : 'Tela Cheia (F11)'}
           >
             {isFullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
-          </button>
-
-          <button
-            className="tv-sound-btn"
-            onClick={async () => {
-              const nextState = !soundEnabled;
-              setSoundEnabled(nextState);
-              if (nextState) {
-                await soundService.unlockAudio();
-                await soundService.playChime();
-              }
-            }}
-            title={soundEnabled ? 'Áudio ativado (Clique para mutar)' : 'Áudio mudo (Clique para reativar)'}
-            style={{
-              backgroundColor: soundEnabled ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.25)',
-              borderColor: soundEnabled ? '#10b981' : '#ef4444',
-            }}
-          >
-            {soundEnabled ? <Volume2 size={20} color="#34d399" /> : <VolumeX size={20} color="#f87171" />}
           </button>
         </div>
       </header>
