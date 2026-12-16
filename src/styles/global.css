@@ -101,13 +101,18 @@ input:invalid, select:invalid, textarea:invalid {
   box-shadow: none;
 }
 
-.required-field-label {
-  color: #dc2626 !important;
-  border: none !important;
-  outline: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  padding: 0 !important;
+.required-field-hint {
+  color: #dc2626;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: normal;
+  border: none;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  white-space: nowrap;
 }
 
 /* Common Priority Badges */

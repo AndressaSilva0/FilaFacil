@@ -730,9 +730,12 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
 
             <form onSubmit={handleSaveRoom} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <label className="required-field-label" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                  * Nome da Sala
-                </label>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', margin: 0 }}>
+                    Nome da Sala
+                  </label>
+                  <span className="required-field-hint">* Obrigatório</span>
+                </div>
                 <input
                   type="text"
                   placeholder="Ex: Consultório 01, Sala de Triagem..."
@@ -898,9 +901,12 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
 
             <form onSubmit={handleSaveProf} style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
               <div>
-                <label className="required-field-label" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                  * Nome Completo do Profissional
-                </label>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', margin: 0 }}>
+                    Nome Completo do Profissional
+                  </label>
+                  <span className="required-field-hint">* Obrigatório</span>
+                </div>
                 <input
                   type="text"
                   placeholder="Ex: Dr. João da Silva"
@@ -913,9 +919,12 @@ export const AdminManagementPage: React.FC<AdminManagementPageProps> = ({
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
-                  <label className="required-field-label" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                    * Função / Cargo
-                  </label>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                    <label style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', margin: 0 }}>
+                      Função / Cargo
+                    </label>
+                    <span className="required-field-hint">* Obrigatório</span>
+                  </div>
                   <select
                     value={profRole}
                     onChange={(e) => setProfRole(e.target.value)}

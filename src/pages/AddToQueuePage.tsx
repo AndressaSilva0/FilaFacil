@@ -578,7 +578,8 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
             {/* Nome Completo */}
             <div className="modern-input-group">
               <div className="modern-input-label-row">
-                <span className="modern-input-label required-field-label">* Nome Completo do Paciente</span>
+                <span className="modern-input-label">Nome Completo do Paciente</span>
+                <span className="required-field-hint">* Obrigatório</span>
               </div>
               <div className="modern-input-field">
                 <User size={16} />
@@ -596,7 +597,8 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
             <div className="modern-form-row-2">
               <div className="modern-input-group">
                 <div className="modern-input-label-row">
-                  <span className="modern-input-label required-field-label">* CPF</span>
+                  <span className="modern-input-label">CPF</span>
+                  <span className="required-field-hint">* Obrigatório</span>
                 </div>
                 <div className="modern-input-field">
                   <Fingerprint size={16} />
@@ -624,12 +626,15 @@ export const AddToQueuePage: React.FC<AddToQueuePageProps> = ({ onNavigate }) =>
 
               <div className="modern-input-group">
                 <div className="modern-input-label-row">
-                  <span className="modern-input-label required-field-label">* Data de Nascimento</span>
-                  {calculatedAge !== null && !birthDateError && (
-                    <span style={{ fontSize: '0.72rem', color: '#0369a1', fontWeight: 700 }}>
-                      {calculatedAge} anos
-                    </span>
-                  )}
+                  <span className="modern-input-label">Data de Nascimento</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                    {calculatedAge !== null && !birthDateError && (
+                      <span style={{ fontSize: '0.72rem', color: '#0369a1', fontWeight: 700 }}>
+                        {calculatedAge} anos
+                      </span>
+                    )}
+                    <span className="required-field-hint">* Obrigatório</span>
+                  </span>
                 </div>
                 <div className="modern-input-field">
                   <CalendarIcon size={16} />
