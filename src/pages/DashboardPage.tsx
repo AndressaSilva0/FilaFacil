@@ -23,7 +23,7 @@ import { statsService } from '../services/statsService';
 import { socketService } from '../services/socketService';
 import type { Ticket, QueueStats } from '../types';
 import { useToast } from '../context/ToastContext';
-import { formatElapsedFrom, sortTicketsByLegalPriority, formatCompactPriorityLabel } from '../utils/formatters';
+import { formatDuration, formatElapsedFrom, sortTicketsByLegalPriority, formatCompactPriorityLabel } from '../utils/formatters';
 import '../styles/dashboard.css';
 
 interface DashboardPageProps {
@@ -283,8 +283,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             <div>
               <div className="stat-card-title">Tempo Médio Espera</div>
               <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                <span className="stat-card-value">{stats.averageWaitMinutes}</span>
-                <span className="stat-card-unit">min</span>
+                <span className="stat-card-value">{formatDuration(stats.averageWaitMinutes)}</span>
               </div>
             </div>
             <div className="stat-card-circle-icon mint">

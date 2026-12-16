@@ -254,8 +254,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
             <div>
               <div className="history-stat-label">Tempo Médio de Espera</div>
               <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                <span className="history-stat-value">{stats.avgWait}</span>
-                <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#64748b', marginLeft: '0.25rem' }}>min</span>
+                <span className="history-stat-value">{formatDuration(stats.avgWait)}</span>
               </div>
             </div>
             <div className="history-stat-icon mint">
@@ -274,8 +273,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = () => {
             <div>
               <div className="history-stat-label">Duração Média Consulta</div>
               <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                <span className="history-stat-value">{stats.avgDuration}</span>
-                <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#64748b', marginLeft: '0.25rem' }}>min</span>
+                <span className="history-stat-value">{formatDuration(stats.avgDuration)}</span>
               </div>
             </div>
             <div className="history-stat-icon blue">

@@ -256,8 +256,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
 
         <StatCard
           label="Tempo Médio Espera"
-          value={String(avgWait)}
-          unit="minutos"
+          value={formatDuration(avgWait)}
           icon={<Clock size={24} />}
           iconColor="teal"
           accentColor="#06b6d4"
@@ -283,8 +282,7 @@ export const StatisticsPage: React.FC<StatisticsPageProps> = () => {
 
         <StatCard
           label="Duração Média Consulta"
-          value={String(report?.averageConsultationMinutes ?? 0)}
-          unit="minutos"
+          value={formatDuration(report?.averageConsultationMinutes ?? 0)}
           icon={<Award size={24} />}
           iconColor="yellow"
           accentColor="#f59e0b"
