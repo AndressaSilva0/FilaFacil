@@ -523,23 +523,58 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               <div
                 style={{
                   marginTop: '0.6rem',
-                  padding: '0.55rem 0.75rem',
+                  padding: '0.6rem 0.8rem',
                   borderRadius: '10px',
                   backgroundColor: nextWaiting.priority !== 'NORMAL' ? '#eff6ff' : '#f8fafc',
                   border: `1px solid ${nextWaiting.priority !== 'NORMAL' ? '#93c5fd' : '#e2e8f0'}`,
-                  fontSize: '0.78rem',
                   color: '#0f2d59',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '0.5rem',
+                  gap: '0.75rem',
                 }}
               >
-                <span style={{ fontWeight: 700 }}>
-                  Próximo: <strong>{nextWaiting.code}</strong> ({nextWaiting.patientName})
-                </span>
-                <span style={{ fontSize: '0.7rem', fontWeight: 800, color: nextWaiting.priority === 'URGENTE' ? '#dc2626' : '#1d4ed8' }}>
-                  {nextWaiting.priorityLabel || nextWaiting.priority}
+                <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: '0.12rem' }}>
+                  <span style={{ fontSize: '0.76rem', fontWeight: 800, color: '#0f2d59', whiteSpace: 'nowrap' }}>
+                    Próximo: {nextWaiting.code}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '0.74rem',
+                      fontWeight: 500,
+                      color: '#475569',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                    title={nextWaiting.patientName}
+                  >
+                    {nextWaiting.patientName}
+                  </span>
+                </div>
+                <span
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: 800,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    padding: '0.2rem 0.55rem',
+                    borderRadius: '999px',
+                    backgroundColor:
+                      nextWaiting.priority === 'URGENTE'
+                        ? '#fee2e2'
+                        : nextWaiting.priority === 'PREFERENCIAL'
+                        ? '#dbeafe'
+                        : '#e2e8f0',
+                    color:
+                      nextWaiting.priority === 'URGENTE'
+                        ? '#dc2626'
+                        : nextWaiting.priority === 'PREFERENCIAL'
+                        ? '#1d4ed8'
+                        : '#334155',
+                  }}
+                >
+                  {formatCompactPriorityLabel(nextWaiting.priority, nextWaiting.priorityLabel)}
                 </span>
               </div>
             )}

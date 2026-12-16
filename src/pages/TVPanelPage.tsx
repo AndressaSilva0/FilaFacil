@@ -21,6 +21,7 @@ import { tvService } from '../services/tvService';
 import { ticketService } from '../services/ticketService';
 import { authService } from '../services/authService';
 import { normalizeUnitName } from '../utils/units';
+import { formatCompactPriorityLabel } from '../utils/formatters';
 import '../styles/tv-panel.css';
 
 interface TVPanelPageProps {
@@ -298,7 +299,12 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
     const newCall = {
       code: ticket.code,
       priorityType: ticket.priorityType,
-      priorityLabel: ticket.priorityLabel === 'PREFERENCIAL' ? 'Atendimento Prioritário' : 'Atendimento Convencional (Normal)',
+      priorityLabel:
+        ticket.priorityType === 'urgente'
+          ? 'Urgência Manchester'
+          : ticket.priorityType === 'preferencial'
+          ? ticket.priorityLabel || 'Atendimento Prioritário'
+          : ticket.priorityLabel || 'Atendimento Convencional (Normal)',
       room,
       patientName: ticket.name,
       specialty,
@@ -545,7 +551,7 @@ export const TVPanelPage: React.FC<TVPanelPageProps> = ({ onNavigate }) => {
                       <div className="tv-next-item-code-group">
                         <span className="tv-next-item-code">{t.code}</span>
                         <span className={`tv-tag-priority ${t.priorityType}`}>
-                          {t.priorityLabel}
+                          {formatCompactPriorityLabel(t.priorityType, t.priorityLabel)}
                         </span>
                       </div>
                       <span className="tv-tag-status" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#10b981', fontWeight: 700 }}>

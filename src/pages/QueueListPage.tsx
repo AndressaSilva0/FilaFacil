@@ -26,7 +26,7 @@ import { roomService } from '../services/roomService';
 import { socketService } from '../services/socketService';
 import type { Ticket, Room } from '../types';
 import { useToast } from '../context/ToastContext';
-import { formatElapsedFrom, formatQueueStatus, sortTicketsByLegalPriority } from '../utils/formatters';
+import { formatElapsedFrom, formatQueueStatus, sortTicketsByLegalPriority, formatCompactPriorityLabel } from '../utils/formatters';
 import '../styles/queue.css';
 
 interface QueueListPageProps {
@@ -385,8 +385,8 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
               <div className="next-immediate-patient">
                 <span className="next-immediate-code">{nextImmediate.code}</span>
                 <span className="next-immediate-name">{nextImmediate.patientName}</span>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: 999, backgroundColor: '#eff6ff', color: '#1d4ed8' }}>
-                  {nextImmediate.priorityLabel || nextImmediate.priority}
+                <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '0.15rem 0.5rem', borderRadius: 999, backgroundColor: '#eff6ff', color: '#1d4ed8', whiteSpace: 'nowrap' }}>
+                  {formatCompactPriorityLabel(nextImmediate.priority, nextImmediate.priorityLabel)}
                 </span>
               </div>
             </div>
@@ -442,7 +442,7 @@ export const QueueListPage: React.FC<QueueListPageProps> = ({ onNavigate }) => {
                         <div className="ticket-code-text-group">
                           <span className="ticket-code-number">{item.code}</span>
                           <span className={`ticket-code-priority-label ${item.priority === 'URGENTE' ? 'red' : item.priority === 'PREFERENCIAL' ? 'blue' : 'green'}`}>
-                            {item.priorityLabel || item.priority}
+                            {formatCompactPriorityLabel(item.priority, item.priorityLabel)}
                           </span>
                         </div>
                       </div>
